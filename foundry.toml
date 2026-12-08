@@ -1,0 +1,5 @@
+[profile.default]
+src = "contracts"
+test = "tests"
+solc = "0.8.28"
+evm_version = "shanghai"
