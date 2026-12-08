@@ -46,29 +46,6 @@ Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiunt�
 | Atšaukti užsakymą | `cancel()` | Pirkėjas | `Ordered` → `Cancelled` |
 | Atsiimti priskirtas lėšas | `withdraw()` | Lėšų gavėjas | Būsena nesikeičia |
 
-## Sekų diagrama
-
-```mermaid
-sequenceDiagram
-    actor P as Pardavėjas
-    actor B as Pirkėjas
-    participant S as Sutartis
-    actor K as Kurjeris
-    P->>S: Diegia su preke ir kaina
-    B->>S: Užsako ir perveda kainą
-    alt Pirkėjas atšaukia iki patvirtinimo
-        B->>S: Atšaukia užsakymą
-        B->>S: Atsiima grąžinamą įmoką
-    else Pardavėjas patvirtina
-        P->>S: Patvirtina ir paskiria kurjerį
-        K->>S: Pažymi pristatymą
-        B->>S: Patvirtina gavimą
-        P->>S: Atsiima įmoką
-    end
-```
-
-Abiem atvejais įmoką atsiima gavėjas atskira operacija. Atšaukus užsakymą gavėjas yra pirkėjas, patvirtinus gavimą – pardavėjas.
-
 ## Proceso taisyklės
 
 - Diegiant sutartį reikia pateikti netuščią prekės pavadinimą ir didesnę už nulį kainą.
@@ -92,26 +69,22 @@ Sutartis remiasi kurjerio ir pirkėjo patvirtinimais. Jei pardavėjas nepatvirti
 
 ## Paleidimas
 
-Pagrindinė C++17 programa nustato pradinius prekės duomenis, diegia sutartį ir vykdo automatinių testų scenarijus. Ji kviečia „Foundry“ komandas `forge` sutarčiai kompiliuoti ir diegti bei `cast` operacijoms siųsti ir duomenims skaityti.
+Reikia `g++` ir [„Foundry“](https://getfoundry.sh/introduction/installation/).
 
-Reikia C++17 palaikančio `g++` kompiliatoriaus ir [„Foundry“](https://getfoundry.sh/introduction/installation/) komandų `anvil`, `forge` bei `cast` per `PATH`. „Forge“ pirmą kartą kompiliuojant gali atsisiųsti „Solidity“ 0.8.28 kompiliatorių.
-
-Pirmame „PowerShell“ lange paleiskite vietinį tinklą.
+**1. Paleiskite vietinį tinklą ir palikite terminalą atidarytą.**
 
 ```powershell
 & "$env:USERPROFILE\.foundry\bin\anvil.exe" --host 127.0.0.1 --port 8545 --chain-id 1337 --accounts 4
 ```
 
-Antrame „PowerShell“ lange, projekto šakniniame aplanke, sukompiliuokite C++ programą, įdiekite sutartį ir paleiskite testus.
+**2. Kitame „PowerShell“ terminale, projekto aplanke, vykdykite:**
 
 ```powershell
 $env:Path = "$env:USERPROFILE\.foundry\bin;$env:Path"
-g++ -std=c++17 -Wall -Wextra -pedantic src/delivery.cpp tests/delivery.cpp -o delivery.exe
+g++ -std=c++17 src/delivery.cpp tests/delivery.cpp -o delivery.exe
 .\delivery.exe deploy
 .\delivery.exe test
 ```
-
-RPC adresas yra `http://127.0.0.1:8545`, tinklo ID yra `1337`. Demonstracinė prekė yra kuprinė („Backpack“), jos kaina yra 1 ETH. Pirmos keturios vietinio tinklo paskyros naudojamos kaip pardavėjo, pirkėjo, kurjerio ir pašalinio dalyvio paskyros. Pirkėjo ir kurjerio vaidmenys sutartyje nustatomi vykdant užsakymą. Diegimo komanda išveda sutarties ir paskyrų adresus.
 
 ## Testai
 
@@ -136,14 +109,4 @@ Vietinė patikra „Windows“ sistemoje su „Foundry“ 1.10.1 ir „Anvil“ 
 
 ## DI naudojimas
 
-Kuriant v0.1 naudotas „ChatGPT“ („OpenAI“). Jis padėjo parengti sutartį, C++ diegimo ir testų kodą bei dokumentaciją. Vietinis diegimas ir automatiniai testai paleisti „Windows“ sistemoje.
-
-## v0.1 žymėjimas
-
-Išsaugokite patikrinto etapo pakeitimus ir pažymėkite įrašą Git žyma.
-
-```sh
-git add README.md .gitignore foundry.toml contracts src tests
-git commit -m "Complete v0.1 delivery escrow contract"
-git tag v0.1
-```
+Kuriant v0.1 naudotas codex. Padėjo suprasti, kad atlikti užduoti parengti pradinį kodą, atlikti testus bei dokumentaciją.
