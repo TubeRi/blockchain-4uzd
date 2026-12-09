@@ -7,7 +7,7 @@ Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Dieg
 | Versija | Apimtis | Būsena |
 | --- | --- | --- |
 | v0.1 | Verslo modelis, sekų diagrama, sutartis, vietinis diegimas ir C++ testai | Įgyvendinta ir patikrinta vietiniame tinkle |
-| v0.2 | DApp su „MetaMask“ ir paleidimo instrukcijos | Planuojama |
+| v0.2 | DApp su „MetaMask“, išplėsti C++ testai ir paleidimo instrukcijos | Įgyvendinta |
 | v0.3 | DI peržiūra ir palyginimas su v0.2 | Planuojama |
 
 ## Problema
@@ -69,7 +69,7 @@ Sutartis remiasi kurjerio ir pirkėjo patvirtinimais. Jei pardavėjas nepatvirti
 
 ## Paleidimas
 
-Reikia `g++` ir [„Foundry“](https://getfoundry.sh/introduction/installation/).
+Reikia `g++`, [„Foundry“](https://getfoundry.sh/introduction/installation/) ir „MetaMask“ naršyklės plėtinio.
 
 **1. Paleiskite vietinį tinklą ir palikite terminalą atidarytą.**
 
@@ -77,18 +77,44 @@ Reikia `g++` ir [„Foundry“](https://getfoundry.sh/introduction/installation/
 & "$env:USERPROFILE\.foundry\bin\anvil.exe" --host 127.0.0.1 --port 8545 --chain-id 1337 --accounts 4
 ```
 
-**2. Kitame „PowerShell“ terminale, projekto aplanke, vykdykite:**
+**2. Kitame „PowerShell“ terminale, projekto aplanke, įdiekite sutartį ir paleiskite DApp.**
 
 ```powershell
 $env:Path = "$env:USERPROFILE\.foundry\bin;$env:Path"
-g++ -std=c++17 src/delivery.cpp tests/delivery.cpp -o delivery.exe
+g++ -std=c++17 src/delivery.cpp src/web.cpp tests/delivery.cpp -o delivery.exe -lws2_32
 .\delivery.exe deploy
 .\delivery.exe test
+.\delivery.exe serve
 ```
+
+**3. Atidarykite [DApp](http://127.0.0.1:8080) ir prisijunkite su „MetaMask“.**
+
+Pasirinkite **Perjungti į vietinį tinklą** ir patvirtinkite perjungimą piniginėje. Jei tinklą pridedate ranka, naudokite RPC `http://127.0.0.1:8545`, grandinės ID `1337` ir valiutą ETH. Įklijuokite diegimo komandos išvestą `Contract` adresą ir spauskite **Įkelti sutartį**.
+
+### Testinės paskyros prijungimas
+
+1. Terminale, kuriame paleistas `anvil.exe`, išvesties pradžioje raskite skiltį **Private Keys**. Paskyra #0 yra pardavėjas, #1 – pirkėjas, #2 – kurjeris.
+2. „MetaMask“ paskyrų meniu pasirinkite **Import account**. Lauke **Private key** įklijuokite atitinkamą demonstracinį raktą iš tos skilties. Komandos `deploy` eilutėje `Buyer` rodomas viešas adresas, kurį galima naudoti paskyrai atpažinti.
+3. Pasirinkę importuotą paskyrą, jei prie svetainės rodoma **Not connected**, „MetaMask“ spauskite **Connect**. DApp laukelyje **Paskyra** patikrinkite, ar rodomas pasirinktas adresas. „Anvil“ paskyros jau turi testinių ETH.
+
+## DApp veikimas
+
+Puslapis iš sutarties skaito prekės pavadinimą, kainą, užsakymo būseną, dalyvių adresus, laikomą įmoką ir aktyvios paskyros atsiimamą sumą. Keičiant paskyrą ar tinklą perskaitomi duomenys ir atnaujinami galimi veiksmai. Veiksmą patvirtinkite „MetaMask“ lange. Gavus operacijos kvitą, puslapis parodo rezultatą ir atnaujina sutarties duomenis.
+
+| Paskyra ir veiksmas sąsajoje | Sutarties funkcija |
+| --- | --- |
+| Pirkėjas perka už nurodytą kainą | `order()` |
+| Pardavėjas įveda kurjerio adresą ir patvirtina | `confirm(courier_)` |
+| Kurjeris pažymi pristatymą | `markDelivered()` |
+| Pirkėjas patvirtina gavimą | `accept()` |
+| Pirkėjas atšaukia dar nepatvirtintą užsakymą | `cancel()` |
+| Pardavėjas atsiima išmoką arba pirkėjas atsiima grąžintą įmoką | `withdraw()` |
+
+Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutartį ir įkelkite naują adresą. Norėdami patikrinti „MetaMask“ atmetimą, pasirinkite **Pirkti** ir atmeskite operaciją piniginėje. Sąsaja turi parodyti pranešimą, o būsena turi likti **Paskelbta**. Pakeitę paskyrą patikrinkite, ar mygtukai atitinka jos teises.
 
 ## Testai
 
-`.\delivery.exe test` vykdo du C++ scenarijus. Kiekvienam diegiama nauja sutartis. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjų kreditai ir sutarties balansas.
+`.\delivery.exe test` vykdo du C++ scenarijus ir kiekvienam diegia naują sutartį. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjų kreditai ir sutarties balansas.
 
 | Grupė | Ką tikrina |
 | --- | --- |
@@ -97,7 +123,9 @@ g++ -std=c++17 src/delivery.cpp tests/delivery.cpp -o delivery.exe
 | Dalyvių teisės | Pardavėjas negali pirkti savo prekės ar atšaukti pirkėjo užsakymo. Svetimas adresas negali pažymėti pristatymo, patvirtinti gavimo ar atsiimti lėšų. |
 | Įvestis ir veiksmų tvarka | Atmetama netiksli įmoka, bandymas paskirti pirkėją kurjeriu, per ankstyvas gavimo patvirtinimas, atšaukimas po patvirtinimo ir pakartotinė išmoka. |
 
-Vietinė patikra „Windows“ sistemoje su „Foundry“ 1.10.1 ir „Anvil“ tinklu (ID 1337) pavyko. Diegimo komanda išvedė sutarties adresą, o testų komanda išvedė `Passed purchase, delivery, cancellation, refund and access checks`.
+**Rankinė patikra su „MetaMask“.** Naršyklėje prijungėme piniginę, perjungėme ją iš tinklo ID `1` į vietinį tinklą `1337` ir įkėlėme sutartį. Puslapyje buvo rodoma prekė „Backpack“, kaina 1 ETH ir būsena **Paskelbta**. Importavome „Anvil“ pirkėjo paskyrą #1. Pirkimo bandymą piniginė atmetė, kol importuotai paskyrai nesuteikėme prieigos prie puslapio per **Connect**. Prijungus paskyrą, pirkimo operacija pavyko.
+
+**Automatinė patikra.** Išplėsti v0.2 C++ testai praėjo tikrame „Anvil“ tinkle per IPC. DApp integracijos patikra su imituota pinigine apėmė pristatymą, išmoką, atšaukimą ir grąžinimą, taip pat paskyros ir tinklo pakeitimą bei operacijos atmetimą.
 
 ## Įrankiai
 
@@ -106,7 +134,20 @@ Vietinė patikra „Windows“ sistemoje su „Foundry“ 1.10.1 ir „Anvil“ 
 | C++17 ir `g++` | C++ programos ir testų kūrimas bei kompiliavimas. |
 | „Solidity“ 0.8.28 | Ethereum išmanioji sutartis. |
 | „Foundry“ 1.10.1 | `anvil` paleidžia vietinį tinklą, `forge` kompiliuoja ir diegia sutartį, `cast` siunčia operacijas bei skaito duomenis. |
+| HTML, CSS ir naršyklės „JavaScript“ | DApp puslapis ir ryšys su „MetaMask“. |
+
+## v0.2 žymėjimas
+
+Patikrinę eigą su „MetaMask“ plėtiniu, išsaugokite v0.2 prieš pradėdami v0.3.
+
+```powershell
+git add README.md src tests web
+git commit -m "Complete v0.2 MetaMask DApp"
+git tag v0.2
+```
 
 ## DI naudojimas
+
+Rengiant v0.2 „Codex“ padėjo įgyvendinti DApp, išplėsti C++ testus ir atnaujinti paleidimo instrukcijas. Operacijų patvirtinimas naršyklėje pagrįstas [„MetaMask“ JSON-RPC dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/).
 
 Kuriant v0.1 naudotas codex. Padėjo suprasti, kad atlikti užduoti parengti pradinį kodą, atlikti testus bei dokumentaciją.

@@ -30,4 +30,5 @@ private:
 };
 
 void runTests(Client& client);
+void serve();
 }

@@ -28,6 +28,15 @@ std::string run(const std::string& command) {
     if (start == std::string::npos) return {};
     return output.substr(start, output.find_last_not_of(" \r\n\t") - start + 1);
 }
+
+std::string resultLine(const std::string& output, const std::string& pattern) {
+    const std::regex line("^(" + pattern + ")\\r?$", std::regex::ECMAScript | std::regex::multiline);
+    std::smatch match;
+    if (!std::regex_search(output, match, line)) {
+        throw std::runtime_error("Unexpected Foundry response:\n" + output);
+    }
+    return match[1].str();
+}
 }
 
 namespace delivery {
@@ -66,22 +75,19 @@ void Client::printDeployment() const {
 std::string Client::read(const std::string& arguments) const {
     // Test amounts fit in an unsigned 64-bit integer.
     const auto output = run("cast call " + contract + " " + arguments + rpc);
-    return std::to_string(std::stoull(output, nullptr, 16));
+    return std::to_string(std::stoull(resultLine(output, "0x[0-9a-fA-F]{64}"), nullptr, 16));
 }
 
 std::string Client::snapshot() const {
     return read("\"state()\"") + " " + read("\"escrow()\"") + " "
         + read("\"credit(address)\" " + accounts[Seller]) + " "
         + read("\"credit(address)\" " + accounts[Buyer]) + " "
-        + run("cast balance " + contract + rpc);
+        + resultLine(run("cast balance " + contract + rpc), "[0-9]+");
 }
 
 bool Client::send(Role role, const std::string& arguments) const {
-    const auto hash = run("cast send " + contract + " " + arguments + rpc
-        + " --unlocked --from " + accounts[role] + " --gas-limit 500000 --async");
-    if (!std::regex_match(hash, std::regex("0x[0-9a-fA-F]{64}"))) {
-        throw std::runtime_error("Missing transaction hash: " + hash);
-    }
+    const auto hash = resultLine(run("cast send " + contract + " " + arguments + rpc
+        + " --unlocked --from " + accounts[role] + " --gas-limit 500000 --async"), "0x[0-9a-fA-F]{64}");
     const auto receipt = run("cast receipt " + hash + rpc + " --json");
     const std::regex status("\"status\"\\s*:\\s*\"0x([01])\"");
     std::smatch match;
@@ -108,8 +114,12 @@ bool Client::withdraw(Role role) const { return send(role, "\"withdraw()\""); }
 int main(int argc, char* argv[]) {
     try {
         const std::string mode = argc == 2 ? argv[1] : "";
+        if (mode == "serve") {
+            delivery::serve();
+            return 0;
+        }
         if (mode != "deploy" && mode != "test") {
-            throw std::runtime_error("Usage: delivery deploy|test");
+            throw std::runtime_error("Usage: delivery deploy|test|serve");
         }
         delivery::Client client;
         if (mode == "deploy") {

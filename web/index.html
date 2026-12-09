@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prekės pirkimas ir pristatymas</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Prekės pirkimas ir pristatymas</h1>
+      <button id="connect" type="button">Prisijungti su „MetaMask“</button>
+    </header>
+
+    <section aria-label="Prisijungimas">
+      <dl class="facts">
+        <div><dt>Paskyra</dt><dd id="account">Neprisijungta</dd></div>
+        <div><dt>Tinklas</dt><dd id="network">—</dd></div>
+      </dl>
+      <button id="switch-network" type="button" hidden>Perjungti į vietinį tinklą</button>
+      <form id="contract-form">
+        <label for="contract-address">Sutarties adresas</label>
+        <div class="field">
+          <input id="contract-address" placeholder="0x…" required spellcheck="false" autocomplete="off">
+          <button type="submit">Įkelti sutartį</button>
+        </div>
+      </form>
+      <p id="connection-status" role="status"></p>
+    </section>
+
+    <section id="order" hidden>
+      <div class="order-title">
+        <h2 id="product"></h2>
+        <span id="state" class="state"></span>
+      </div>
+      <dl class="facts">
+        <div><dt>Kaina</dt><dd id="price"></dd></div>
+        <div><dt>Įmoka sutartyje</dt><dd id="escrow"></dd></div>
+        <div><dt>Galite atsiimti</dt><dd id="credit"></dd></div>
+        <div><dt>Jūsų vaidmuo</dt><dd id="role"></dd></div>
+        <div><dt>Pardavėjas</dt><dd id="seller"></dd></div>
+        <div><dt>Pirkėjas</dt><dd id="buyer"></dd></div>
+        <div><dt>Kurjeris</dt><dd id="courier"></dd></div>
+      </dl>
+      <div id="courier-field" hidden>
+        <label for="courier-address">Kurjerio adresas</label>
+        <input id="courier-address" placeholder="0x…" spellcheck="false" autocomplete="off">
+      </div>
+      <div id="actions" class="actions"></div>
+      <button id="refresh" type="button" class="secondary">Atnaujinti duomenis</button>
+    </section>
+    <p id="transaction-status" role="status"></p>
+  </main>
+</body>
+</html>
