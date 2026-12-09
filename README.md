@@ -8,7 +8,7 @@ Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Dieg
 | --- | --- | --- |
 | v0.1 | Verslo modelis, sekų diagrama, sutartis, vietinis diegimas ir C++ testai | Įgyvendinta ir patikrinta vietiniame tinkle |
 | v0.2 | DApp su „MetaMask“, išplėsti C++ testai ir paleidimo instrukcijos | Įgyvendinta |
-| v0.3 | DI peržiūra ir palyginimas su v0.2 | Planuojama |
+| v0.3 | DI peržiūra, išmokos įvykių tvarka ir piniginės konteksto patikra | Įgyvendinta |
 
 ## Problema
 
@@ -147,6 +147,35 @@ git tag v0.2
 ```
 
 ## DI naudojimas
+
+### v0.3 peržiūra
+
+Peržiūrai naudotas „OpenAI Codex“ (GPT-6). Užduoties prašymas buvo „do all of v0.3 now“. Peržiūrint taikyti v0.3 reikalavimai ir išnagrinėti `contracts/Delivery.sol`, `web/app.js` bei esami C++ testai. Palyginimo pagrindas yra išsaugotas v0.2 Git įrašas `4617af4`.
+
+| Peržiūros klausimas | Pasiūlymas ir sprendimas |
+| --- | --- |
+| Kokia įvykių tvarka, jei lėšų gavėjas yra sutartis ir pervedimo metu registruoja savo įvykį? | Perkelti `Withdrawn` registravimą prieš išorinį pervedimą. Pritaikyta, nes kitaip gavėjo įvykis matomas anksčiau už išmokos įvykį. Nepavykus pervedimui, visa operacija atšaukiama, todėl išmokos įvykis nepatenka į kvitą, o kreditas išlieka. |
+| Kas nutinka, jei „MetaMask“ paskyra ar tinklas pasikeičia tarp duomenų parodymo ir mygtuko paspaudimo? | Prieš siunčiant operaciją dar kartą nuskaityti paskyrą ir tinklą, o pasikeitus kontekstui atnaujinti duomenis ir sustabdyti siuntimą. Pritaikyta. Klaidai `4100` pridėta instrukcija prijungti paskyrą per **Connect**. |
+| Ar išmokai reikalingas papildomas pakartotinio įėjimo užraktas? | Apsvarstyta ir atmesta. Gavėjo kreditas nunulinamas prieš išorinį kvietimą, todėl pakartotinis kvietimas iš tos pačios paskyros neturi ką išmokėti. Esamas pakartotinės išmokos testas praėjo abiejose versijose. |
+
+### v0.2 ir v0.3 palyginimas
+
+Abiem versijoms naudoti tie patys C++ scenarijai, „Solidity“ 0.8.28, „Foundry“ 1.10.1 ir švieži „Anvil“ tinklai su ID `1337`, keturiomis paskyromis bei 1 ETH prekės kaina. C++ testuose ryšiui naudotas IPC. Abu nauji `WithdrawalTest` testai paleisti ir su v0.2 sutartimi, laikinai įkeliant tą patį testų failą į v0.2 kopiją. DApp patikrinta abiejose versijose su tuo pačiu imituotu „MetaMask“ paskyros pasikeitimu be `accountsChanged` pranešimo.
+
+| Patikra | v0.2 | v0.3 |
+| --- | --- | --- |
+| C++ pirkimo, pristatymo, atšaukimo, lėšų ir teisių scenarijai | Abu praėjo. | Abu praėjo. |
+| `Withdrawn` ir gavėjo įvykių tvarka | Testas nepraėjo. Gavėjo įvykis buvo pirmas. | Testas praėjo. `Withdrawn` buvo pirmas. |
+| Gavėjas atmeta išmoką, paskui ją priima | Testas praėjo. Kreditas išliko ir išmoka pavyko pakartojus. | Tas pats rezultatas. |
+| Paskyra pakeičiama prieš pirkimą | Vienas `eth_sendTransaction` bandymas su sena paskyra. Imituota piniginė jį atmetė. | Nė vieno siuntimo bandymo su sena paskyra. Sąsaja parodė naują paskyrą, o pakartotas pirkimas pavyko. |
+
+Išmokos įvykių tvarka tapo nuspėjama, o DApp pateikia aiškesnę žinutę ir apsaugo nuo siuntimo su pasenusiu kontekstu. Kiekvienam DApp veiksmui dabar reikia dviejų papildomų piniginės užklausų, vykdomų lygiagrečiai. Esami pagrindiniai scenarijai praėjo abiejose versijose. v0.3 naršyklėje su tikru „MetaMask“ plėtiniu dar nepatikrinta.
+
+Išmokos regresijos testus galima pakartoti projekto aplanke.
+
+```powershell
+forge test --offline --match-contract WithdrawalTest
+```
 
 Rengiant v0.2 „Codex“ padėjo įgyvendinti DApp, išplėsti C++ testus ir atnaujinti paleidimo instrukcijas. Operacijų patvirtinimas naršyklėje pagrįstas [„MetaMask“ JSON-RPC dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/).
 

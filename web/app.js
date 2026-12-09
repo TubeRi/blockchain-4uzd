@@ -44,6 +44,7 @@ function message(id, text, error = false) {
 }
 
 function describe(error) {
+  if (Number(error.code) === 4100) return "Paskyra neprijungta prie DApp. „MetaMask“ pasirinkite ją ir spauskite „Connect“.";
   if (Number(error.code) === 4001) return "Užklausa atmesta „MetaMask“ lange.";
   const data = error.data?.originalError?.data ?? error.data?.data ?? error.data;
   const selector = typeof data === "string" ? data.slice(2, 10).toLowerCase() : "";
@@ -153,6 +154,7 @@ function contextChanged() {
 
 async function submit(action) {
   if (pending || chainId !== chain.chainId || !availableActions().some(([name]) => name === action)) return;
+  const context = revision;
   const from = account;
   const to = contract;
   let hash;
@@ -170,6 +172,11 @@ async function submit(action) {
   render();
   message("transaction-status", "Patvirtinkite operaciją „MetaMask“ lange…");
   try {
+    const [accounts, network] = await Promise.all([request("eth_accounts"), request("eth_chainId")]);
+    if (context !== revision || accounts[0]?.toLowerCase() !== from || network !== chain.chainId) {
+      await syncWallet();
+      throw new Error("Pasikeitė paskyra, tinklas arba sutartis. Patikrinkite duomenis ir pasirinkite veiksmą iš naujo.");
+    }
     hash = await request("eth_sendTransaction", [transaction]);
     message("transaction-status", `Laukiama tinklo patvirtinimo. Operacija ${hash}`);
     const deadline = Date.now() + 90_000;

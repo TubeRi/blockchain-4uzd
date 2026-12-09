@@ -85,8 +85,8 @@ contract Delivery {
         uint256 amount = credit[msg.sender];
         if (amount == 0) revert NothingToWithdraw();
         credit[msg.sender] = 0;
+        emit Withdrawn(msg.sender, amount);
         (bool success,) = payable(msg.sender).call{value: amount}("");
         if (!success) revert TransferFailed();
-        emit Withdrawn(msg.sender, amount);
     }
 }
