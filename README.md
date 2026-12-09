@@ -136,21 +136,11 @@ Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutar
 | „Foundry“ 1.10.1 | `anvil` paleidžia vietinį tinklą, `forge` kompiliuoja ir diegia sutartį, `cast` siunčia operacijas bei skaito duomenis. |
 | HTML, CSS ir naršyklės „JavaScript“ | DApp puslapis ir ryšys su „MetaMask“. |
 
-## v0.2 žymėjimas
-
-Patikrinę eigą su „MetaMask“ plėtiniu, išsaugokite v0.2 prieš pradėdami v0.3.
-
-```powershell
-git add README.md src tests web
-git commit -m "Complete v0.2 MetaMask DApp"
-git tag v0.2
-```
-
 ## DI naudojimas
 
 ### v0.3 peržiūra
 
-Peržiūrai naudotas „OpenAI Codex“ (GPT-6). Užduoties prašymas buvo „do all of v0.3 now“. Peržiūrint taikyti v0.3 reikalavimai ir išnagrinėti `contracts/Delivery.sol`, `web/app.js` bei esami C++ testai. Palyginimo pagrindas yra išsaugotas v0.2 Git įrašas `4617af4`.
+Peržiūrai naudotas „OpenAI Codex“ (GPT-6). Peržiūrint taikyti v0.3 reikalavimai ir išnagrinėti `contracts/Delivery.sol`, `web/app.js` bei esami C++ testai. Palyginimo pagrindas yra išsaugotas v0.2 Git įrašas `4617af4`.
 
 | Peržiūros klausimas | Pasiūlymas ir sprendimas |
 | --- | --- |
