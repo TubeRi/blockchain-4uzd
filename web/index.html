@@ -9,49 +9,76 @@
 </head>
 <body>
   <main>
-    <header>
+    <header class="page-header">
       <h1>Prekės pirkimas ir pristatymas</h1>
       <button id="connect" type="button">Prisijungti su „MetaMask“</button>
     </header>
 
-    <section aria-label="Prisijungimas">
+    <section aria-labelledby="connection-title">
+      <h2 id="connection-title">Prisijungimas</h2>
       <dl class="facts">
         <div><dt>Paskyra</dt><dd id="account">Neprisijungta</dd></div>
         <div><dt>Tinklas</dt><dd id="network">—</dd></div>
       </dl>
-      <button id="switch-network" type="button" hidden>Perjungti į vietinį tinklą</button>
       <form id="contract-form">
+        <label for="target-network">Sutarties tinklas</label>
+        <div class="field network-field">
+          <select id="target-network">
+            <option value="0x539">Vietinis Anvil</option>
+            <option value="0xaa36a7">Sepolia</option>
+          </select>
+          <button id="switch-network" type="button" class="secondary" hidden>Perjungti tinklą</button>
+        </div>
         <label for="contract-address">Sutarties adresas</label>
         <div class="field">
-          <input id="contract-address" placeholder="0x…" required spellcheck="false" autocomplete="off">
+          <input id="contract-address" placeholder="0x…" required spellcheck="false" autocomplete="off" maxlength="42" aria-describedby="contract-hint">
           <button type="submit">Įkelti sutartį</button>
         </div>
+        <p id="contract-hint" class="hint">Įveskite pasirinktame tinkle įdiegtos sutarties adresą.</p>
       </form>
       <p id="connection-status" role="status"></p>
     </section>
 
-    <section id="order" hidden>
+    <section id="order" aria-labelledby="product" hidden>
       <div class="order-title">
         <h2 id="product"></h2>
         <span id="state" class="state"></span>
       </div>
-      <dl class="facts">
+      <ol id="progress" class="progress" aria-label="Užsakymo eiga">
+        <li>Paskelbta</li>
+        <li>Užsakyta</li>
+        <li>Patvirtinta</li>
+        <li>Pristatyta</li>
+        <li>Užbaigta</li>
+      </ol>
+      <dl class="facts amounts">
         <div><dt>Kaina</dt><dd id="price"></dd></div>
         <div><dt>Įmoka sutartyje</dt><dd id="escrow"></dd></div>
         <div><dt>Galite atsiimti</dt><dd id="credit"></dd></div>
+      </dl>
+      <dl class="facts parties">
         <div><dt>Jūsų vaidmuo</dt><dd id="role"></dd></div>
         <div><dt>Pardavėjas</dt><dd id="seller"></dd></div>
         <div><dt>Pirkėjas</dt><dd id="buyer"></dd></div>
         <div><dt>Kurjeris</dt><dd id="courier"></dd></div>
       </dl>
-      <div id="courier-field" hidden>
-        <label for="courier-address">Kurjerio adresas</label>
-        <input id="courier-address" placeholder="0x…" spellcheck="false" autocomplete="off">
+      <div class="next-action">
+        <h3>Kitas veiksmas</h3>
+        <p id="next-step"></p>
+        <div id="courier-field" hidden>
+          <label for="courier-address">Kurjerio adresas</label>
+          <input id="courier-address" placeholder="0x…" spellcheck="false" autocomplete="off" maxlength="42" aria-describedby="courier-error">
+          <p id="courier-error" class="hint" role="status"></p>
+        </div>
+        <div id="actions" class="actions"></div>
       </div>
-      <div id="actions" class="actions"></div>
-      <button id="refresh" type="button" class="secondary">Atnaujinti duomenis</button>
+      <footer class="field">
+        <button id="refresh" type="button" class="secondary">Atnaujinti duomenis</button>
+        <a id="contract-explorer" hidden target="_blank" rel="noopener noreferrer">Sutartis „Etherscan“</a>
+      </footer>
     </section>
     <p id="transaction-status" role="status"></p>
+    <a id="transaction-explorer" hidden target="_blank" rel="noopener noreferrer">Peržiūrėti operaciją „Etherscan“</a>
   </main>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Blokų grandinių technologijų 4-oji užduotis
 
-Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Diegimą ir automatinius testus vietiniame Ethereum tinkle valdo C++17 programa.
+Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Diegimą ir automatinius testus vietiniame Ethereum tinkle valdo JavaScript programa, paleidziama su Node.js.
 
 ## Versijos
 
@@ -9,6 +9,7 @@ Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Dieg
 | v0.1 | Verslo modelis, sekų diagrama, sutartis, vietinis diegimas ir C++ testai | Įgyvendinta ir patikrinta vietiniame tinkle |
 | v0.2 | DApp su „MetaMask“, išplėsti C++ testai ir paleidimo instrukcijos | Įgyvendinta |
 | v0.3 | DI peržiūra, išmokos įvykių tvarka ir piniginės konteksto patikra | Įgyvendinta |
+| Dabartine versija | Diegimas, integraciniai testai ir DApp serveris perkelti i „JavaScript“ | Igyvendinta |
 
 ## Etapai
 
@@ -79,7 +80,7 @@ Sutartis remiasi kurjerio ir pirkėjo patvirtinimais. Jei pardavėjas nepatvirti
 
 ## Paleidimas
 
-Reikia `g++`, [„Foundry“](https://getfoundry.sh/introduction/installation/) ir „MetaMask“ naršyklės plėtinio.
+Reikia Node.js 22 arba naujesnes versijos, [Foundry](https://getfoundry.sh/introduction/installation/) ir MetaMask narsykles pletinio.
 
 **1. Paleiskite vietinį tinklą ir palikite terminalą atidarytą.**
 
@@ -91,11 +92,12 @@ Reikia `g++`, [„Foundry“](https://getfoundry.sh/introduction/installation/) 
 
 ```powershell
 $env:Path = "$env:USERPROFILE\.foundry\bin;$env:Path"
-g++ -std=c++17 src/delivery.cpp src/web.cpp tests/delivery.cpp -o delivery.exe -lws2_32
-.\delivery.exe deploy
-.\delivery.exe test
-.\delivery.exe serve
+node src/delivery.mjs deploy
+node src/delivery.mjs test
+node src/delivery.mjs serve
 ```
+
+Jei vietines HTTP jungtys ribojamos, paleiskite Anvil su papildoma parinktimi `--ipc`. Pries vykdydami diegimo ir testavimo komandas nustatykite `$env:DELIVERY_RPC_URL = '\\.\pipe\anvil.ipc'`. DApp ir MetaMask vietiniam tinklui vis tiek naudoja HTTP.
 
 **3. Atidarykite [DApp](http://127.0.0.1:8080) ir prisijunkite su „MetaMask“.**
 
@@ -136,7 +138,7 @@ Ekranvaizdžiuose rodoma projekto DApp sąsaja su demonstraciniais adresais ir i
 
 ## Testai
 
-`.\delivery.exe test` vykdo du C++ scenarijus ir kiekvienam diegia naują sutartį. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjų kreditai ir sutarties balansas.
+`node src/delivery.mjs test` vykdo du „JavaScript“ integracinius scenarijus ir kiekvienam diegia naują sutartį. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjų kreditai ir sutarties balansas.
 
 | Grupė | Ką tikrina |
 | --- | --- |
@@ -153,7 +155,7 @@ Ekranvaizdžiuose rodoma projekto DApp sąsaja su demonstraciniais adresais ir i
 
 | Įrankis | Paskirtis |
 | --- | --- |
-| C++17 ir `g++` | C++ programos ir testų kūrimas bei kompiliavimas. |
+| Node.js 22+ | JavaScript diegimo komanda, integraciniai testai ir vietinis DApp serveris. |
 | „Solidity“ 0.8.28 | Ethereum išmanioji sutartis. |
 | „Foundry“ 1.10.1 | `anvil` paleidžia vietinį tinklą, `forge` kompiliuoja ir diegia sutartį, `cast` siunčia operacijas bei skaito duomenis. |
 | HTML, CSS ir naršyklės „JavaScript“ | DApp puslapis ir ryšys su „MetaMask“. |

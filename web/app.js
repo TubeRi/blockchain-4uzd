@@ -13,16 +13,28 @@ const errors = {
   "90b8ec18": "Lėšų pervesti nepavyko."
 };
 const stateNames = ["Paskelbta", "Užsakyta", "Patvirtinta", "Pristatyta", "Užbaigta", "Atšaukta"];
+const sepolia = "0xaa36a7";
 const chain = {
   chainId: "0x539",
   chainName: "Vietinis Anvil",
   rpcUrls: ["http://127.0.0.1:8545"],
   nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }
 };
+const networks = {
+  [chain.chainId]: chain,
+  [sepolia]: {
+    chainId: sepolia, chainName: "Sepolia",
+    rpcUrls: ["https://ethereum-sepolia-rpc.publicnode.com"],
+    nativeCurrency: chain.nativeCurrency,
+    blockExplorerUrls: ["https://sepolia.etherscan.io"]
+  }
+};
 const zero = "0x" + "0".repeat(40);
 const injected = window.ethereum;
 const wallet = (injected?.providers ?? [injected]).find(provider => provider?.isMetaMask);
 const get = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let target = params.get("network") === "sepolia" ? sepolia : chain.chainId;
 let account = "";
 let chainId = "";
 let contract = "";
@@ -80,9 +92,11 @@ function availableActions() {
 
 function render() {
   get("account").textContent = account || "Neprisijungta";
-  get("network").textContent = chainId === chain.chainId ? "Vietinis Anvil (1337)"
-    : chainId ? `Netinkamas tinklas (${Number(chainId)})` : "—";
-  get("switch-network").hidden = !chainId || chainId === chain.chainId;
+  get("network").textContent = networks[chainId]
+    ? `${networks[chainId].chainName} (${Number(chainId)})`
+    : chainId ? `Nepalaikomas tinklas (${Number(chainId)})` : "—";
+  get("switch-network").hidden = !chainId || chainId === target;
+  get("switch-network").textContent = `Perjungti į „${networks[target].chainName}“`;
   get("order").hidden = !order;
   if (!order) return;
 
@@ -95,13 +109,40 @@ function render() {
     courier: order.courier === zero ? "—" : order.courier
   };
   for (const [id, value] of Object.entries(values)) get(id).textContent = value;
+  const cancelled = order.state === 5;
+  get("state").dataset.cancelled = String(cancelled);
+  [...get("progress").children].forEach((step, index) => {
+    step.dataset.step = index < (cancelled ? 2 : order.state) ? "done"
+      : index === order.state ? "current" : "waiting";
+    if (step.dataset.step === "current") step.setAttribute("aria-current", "step");
+    else step.removeAttribute("aria-current");
+  });
+  const explorer = get("contract-explorer");
+  explorer.hidden = target !== sepolia;
+  if (!explorer.hidden) explorer.href = `${networks[sepolia].blockExplorerUrls[0]}/address/${contract}`;
   const actions = availableActions();
+  const waiting = [
+    "Laukiama pirkėjo.", "Laukiama pardavėjo patvirtinimo.",
+    "Laukiama, kol kurjeris pažymės pristatymą.", "Laukiama pirkėjo gavimo patvirtinimo.",
+    "Užsakymas užbaigtas.", "Užsakymas atšauktas."
+  ];
+  const hints = {
+    order: `Pirkimui reikės ${formatAmount(order.price)} ir tinklo mokesčio.`,
+    confirm: "Įveskite kurjerio adresą ir patvirtinkite užsakymą.",
+    cancel: "Pardavėjas dar nepatvirtino užsakymo. Iki tol galite jį atšaukti.",
+    markDelivered: "Pažymėkite pristatymą, kad pirkėjas galėtų patvirtinti gavimą.",
+    accept: "Patvirtinkite gavimą, kad pardavėjas galėtų atsiimti įmoką.",
+    withdraw: `Galite atsiimti ${formatAmount(order.credit)}.`
+  };
+  get("next-step").textContent = !account ? "Norėdami atlikti veiksmą, prijunkite piniginę."
+    : actions.length ? hints[actions[0][0]] : waiting[order.state];
   get("courier-field").hidden = !actions.some(([action]) => action === "confirm");
   get("courier-address").disabled = pending;
   get("actions").replaceChildren(...actions.map(([action, label]) => {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = label;
+    if (action === "cancel") button.className = "secondary danger";
     button.disabled = pending;
     button.addEventListener("click", () => submit(action));
     return button;
@@ -111,7 +152,11 @@ function render() {
 async function refresh(showLoading = false) {
   const current = revision;
   const reading = ++readId;
-  if (!wallet || chainId !== chain.chainId || !contract) return;
+  if (!wallet || !contract) return;
+  if (chainId !== target) {
+    message("connection-status", `Perjunkite piniginę į „${networks[target].chainName}“ tinklą.`, true);
+    return;
+  }
   if (showLoading) message("connection-status", "Skaitomi sutarties duomenys…");
   const address = contract;
   const owner = account;
@@ -147,14 +192,17 @@ function contextChanged() {
   ++revision;
   order = null;
   get("courier-address").value = "";
+  get("courier-address").removeAttribute("aria-invalid");
+  message("courier-error", "");
   message("connection-status", "");
   render();
   return refresh(true);
 }
 
 async function submit(action) {
-  if (pending || chainId !== chain.chainId || !availableActions().some(([name]) => name === action)) return;
+  if (pending || chainId !== target || !availableActions().some(([name]) => name === action)) return;
   const context = revision;
+  const transactionChain = target;
   const from = account;
   const to = contract;
   let hash;
@@ -163,25 +211,33 @@ async function submit(action) {
   if (action === "confirm") {
     const courier = get("courier-address").value.trim().toLowerCase();
     if (!isAddress(courier) || [zero, order.seller, order.buyer].includes(courier)) {
-      message("transaction-status", "Įveskite atskirą galiojantį kurjerio adresą.", true);
+      get("courier-address").setAttribute("aria-invalid", "true");
+      message("courier-error", "Įveskite galiojantį adresą, kuris skiriasi nuo pardavėjo ir pirkėjo adresų.", true);
+      get("courier-address").focus();
       return;
     }
     transaction.data += word(courier);
   }
   pending = true;
+  const explorer = get("transaction-explorer");
+  explorer.hidden = true;
   render();
   message("transaction-status", "Patvirtinkite operaciją „MetaMask“ lange…");
   try {
     const [accounts, network] = await Promise.all([request("eth_accounts"), request("eth_chainId")]);
-    if (context !== revision || accounts[0]?.toLowerCase() !== from || network !== chain.chainId) {
+    if (context !== revision || accounts[0]?.toLowerCase() !== from || network !== transactionChain) {
       await syncWallet();
       throw new Error("Pasikeitė paskyra, tinklas arba sutartis. Patikrinkite duomenis ir pasirinkite veiksmą iš naujo.");
     }
     hash = await request("eth_sendTransaction", [transaction]);
+    if (transactionChain === sepolia && /^0x[0-9a-f]{64}$/i.test(hash)) {
+      explorer.href = `${networks[sepolia].blockExplorerUrls[0]}/tx/${hash}`;
+      explorer.hidden = false;
+    }
     message("transaction-status", `Laukiama tinklo patvirtinimo. Operacija ${hash}`);
     const deadline = Date.now() + 90_000;
     while (Date.now() < deadline) {
-      if (chainId === chain.chainId) {
+      if (chainId === transactionChain) {
         const receipt = await request("eth_getTransactionReceipt", [hash]);
         if (receipt) {
           if (BigInt(receipt.status) !== 1n) throw new Error("Tinklas atmetė operaciją.");
@@ -227,6 +283,10 @@ get("contract-address").addEventListener("input", () => {
   }
 });
 get("refresh").addEventListener("click", () => refresh(true));
+get("courier-address").addEventListener("input", () => {
+  get("courier-address").removeAttribute("aria-invalid");
+  message("courier-error", "");
+});
 get("connect").addEventListener("click", async () => {
   if (!wallet) {
     message("connection-status", "Įdiekite „MetaMask“ plėtinį ir atnaujinkite puslapį.", true);
@@ -240,6 +300,7 @@ get("connect").addEventListener("click", async () => {
   }
 });
 get("switch-network").addEventListener("click", async () => {
+  const chain = networks[target];
   try {
     try {
       await request("wallet_switchEthereumChain", [{ chainId: chain.chainId }]);
@@ -252,6 +313,19 @@ get("switch-network").addEventListener("click", async () => {
   } catch (error) {
     message("connection-status", describe(error), true);
   }
+});
+
+get("target-network").value = target;
+const initialAddress = params.get("contract");
+if (initialAddress && isAddress(initialAddress) && initialAddress.toLowerCase() !== zero) {
+  contract = initialAddress.toLowerCase();
+  get("contract-address").value = contract;
+}
+get("target-network").addEventListener("change", event => {
+  target = event.target.value;
+  contract = "";
+  get("contract-address").value = "";
+  contextChanged();
 });
 
 if (wallet) {
