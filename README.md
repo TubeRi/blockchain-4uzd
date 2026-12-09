@@ -10,6 +10,12 @@ Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Dieg
 | v0.2 | DApp su „MetaMask“, išplėsti C++ testai ir paleidimo instrukcijos | Įgyvendinta |
 | v0.3 | DI peržiūra, išmokos įvykių tvarka ir piniginės konteksto patikra | Įgyvendinta |
 
+## Etapai
+
+- **v0.1.** Aprašytas pirkimo ir pristatymo modelis, sukurta „Solidity“ sutartis ir C++ programa jai diegti bei testuoti vietiniame „Anvil“ tinkle.
+- **v0.2.** Pridėta DApp sąsaja su „MetaMask“ ir C++ komanda jai paleisti. Užsakymo veiksmus tapo galima atlikti naršyklėje. Išplėsti C++ testai.
+- **v0.3.** Po DI peržiūros sutvarkyta išmokos įvykių tvarka ir pridėta „MetaMask“ paskyros bei tinklo patikra prieš siunčiant operaciją. Pridėti išmokos testai ir palyginti rezultatai su v0.2.
+
 ## Problema
 
 Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiuntęs prekę pardavėjas rizikuoja negauti mokėjimo. Sutartis laiko pirkėjo įmoką iki gavimo patvirtinimo. Kol pardavėjas nepatvirtino užsakymo, pirkėjas gali jį atšaukti ir atsiimti įmoką.
