@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="570" viewBox="0 0 960 570" role="img" aria-labelledby="title description">
+  <title id="title">Prekės pirkimo ir pristatymo sekų diagrama</title>
+  <desc id="description">Pardavėjas įdiegia sutartį, o pirkėjas sumoka. Pirkėjas gali atšaukti užsakymą ir atsiimti įmoką. Pardavėjui patvirtinus užsakymą, kurjeris pažymi pristatymą, pirkėjas patvirtina gavimą, o pardavėjas atsiima įmoką.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0L8 4L0 8Z" fill="#19553f"/>
+    </marker>
+  </defs>
+  <rect x="1" y="1" width="958" height="568" rx="14" fill="#f7faf8" stroke="#adbbb4"/>
+  <g fill="#e1ede6" stroke="#a5b8ac">
+    <rect x="55" y="24" width="170" height="40" rx="6"/>
+    <rect x="270" y="24" width="170" height="40" rx="6"/>
+    <rect x="490" y="24" width="170" height="40" rx="6"/>
+    <rect x="735" y="24" width="170" height="40" rx="6"/>
+  </g>
+  <g fill="#172a26" font-family="system-ui, sans-serif" font-size="17" font-weight="600" text-anchor="middle">
+    <text x="140" y="50">Pardavėjas</text>
+    <text x="355" y="50">Pirkėjas</text>
+    <text x="575" y="50">Delivery sutartis</text>
+    <text x="820" y="50">Kurjeris</text>
+  </g>
+  <g stroke="#81948a" stroke-dasharray="5 6">
+    <path d="M140 64V542M355 64V542M575 64V542M820 64V542"/>
+  </g>
+  <g fill="none" stroke="#a5b8ac">
+    <rect x="34" y="174" width="892" height="368" rx="7"/>
+    <path d="M34 326H926"/>
+  </g>
+  <g font-family="system-ui, sans-serif" font-size="15" fill="#172a26">
+    <text x="50" y="198" font-weight="600">Pirkėjas atšaukia iki patvirtinimo</text>
+    <text x="50" y="350" font-weight="600">Pardavėjas patvirtina</text>
+    <g text-anchor="middle">
+      <text x="357" y="91">Diegia su prekės pavadinimu ir kaina</text>
+      <text x="465" y="139">order() ir tiksli įmoka</text>
+      <text x="465" y="236">cancel()</text>
+      <text x="465" y="285">withdraw()</text>
+      <text x="357" y="383">confirm(kurjerio adresas)</text>
+      <text x="698" y="430">markDelivered()</text>
+      <text x="465" y="477">accept()</text>
+      <text x="357" y="524">withdraw()</text>
+    </g>
+  </g>
+  <g stroke="#19553f" stroke-width="2" marker-end="url(#arrow)">
+    <path d="M140 101H574"/>
+    <path d="M355 149H574"/>
+    <path d="M355 246H574"/>
+    <path d="M355 295H574"/>
+    <path d="M140 393H574"/>
+    <path d="M820 440H576"/>
+    <path d="M355 487H574"/>
+    <path d="M140 534H574"/>
+  </g>
+</svg>

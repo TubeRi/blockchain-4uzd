@@ -48,24 +48,7 @@ Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiunt�
 
 ## Sekų diagrama
 
-```mermaid
-sequenceDiagram
-    actor P as Pardavėjas
-    actor B as Pirkėjas
-    participant S as Delivery sutartis
-    actor K as Kurjeris
-    P->>S: Diegia su prekės pavadinimu ir kaina
-    B->>S: order() ir tiksli įmoka
-    alt Pirkėjas atšaukia iki patvirtinimo
-        B->>S: cancel()
-        B->>S: withdraw()
-    else Pardavėjas patvirtina
-        P->>S: confirm(kurjerio adresas)
-        K->>S: markDelivered()
-        B->>S: accept()
-        P->>S: withdraw()
-    end
-```
+![Prekės pirkimo, pristatymo ir atšaukimo sekų diagrama](docs/sequence.svg)
 
 ## Proceso taisyklės
 
