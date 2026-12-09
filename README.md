@@ -46,6 +46,27 @@ Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiunt�
 | Atšaukti užsakymą | `cancel()` | Pirkėjas | `Ordered` → `Cancelled` |
 | Atsiimti priskirtas lėšas | `withdraw()` | Lėšų gavėjas | Būsena nesikeičia |
 
+## Sekų diagrama
+
+```mermaid
+sequenceDiagram
+    actor P as Pardavėjas
+    actor B as Pirkėjas
+    participant S as Delivery sutartis
+    actor K as Kurjeris
+    P->>S: Diegia su prekės pavadinimu ir kaina
+    B->>S: order() ir tiksli įmoka
+    alt Pirkėjas atšaukia iki patvirtinimo
+        B->>S: cancel()
+        B->>S: withdraw()
+    else Pardavėjas patvirtina
+        P->>S: confirm(kurjerio adresas)
+        K->>S: markDelivered()
+        B->>S: accept()
+        P->>S: withdraw()
+    end
+```
+
 ## Proceso taisyklės
 
 - Diegiant sutartį reikia pateikti netuščią prekės pavadinimą ir didesnę už nulį kainą.
@@ -112,6 +133,18 @@ Puslapis iš sutarties skaito prekės pavadinimą, kainą, užsakymo būseną, d
 
 Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutartį ir įkelkite naują adresą. Norėdami patikrinti „MetaMask“ atmetimą, pasirinkite **Pirkti** ir atmeskite operaciją piniginėje. Sąsaja turi parodyti pranešimą, o būsena turi likti **Paskelbta**. Pakeitę paskyrą patikrinkite, ar mygtukai atitinka jos teises.
 
+## Sąsajos ekranvaizdžiai
+
+Ekranvaizdžiuose rodoma projekto DApp sąsaja su demonstraciniais adresais ir imituotais sutarties duomenimis.
+
+**Paskelbta.** Prekė kainuoja 1 ETH, o užsakymas dar nepateiktas. Sąsajoje rodomas mygtukas **Pirkti**.
+
+![Paskelbta prekė ir pirkimo mygtukas](docs/screenshots/paskelbta.png)
+
+**Pristatyta.** Kurjeris pažymėjo pristatymą, sutartyje laikoma 1 ETH įmoka ir pirkėjas gali patvirtinti gavimą.
+
+![Pristatytas užsakymas ir gavimo patvirtinimo mygtukas](docs/screenshots/pristatyta.png)
+
 ## Testai
 
 `.\delivery.exe test` vykdo du C++ scenarijus ir kiekvienam diegia naują sutartį. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjų kreditai ir sutarties balansas.
@@ -170,3 +203,11 @@ forge test --offline --match-contract WithdrawalTest
 Rengiant v0.2 „Codex“ padėjo įgyvendinti DApp, išplėsti C++ testus ir atnaujinti paleidimo instrukcijas. Operacijų patvirtinimas naršyklėje pagrįstas [„MetaMask“ JSON-RPC dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/).
 
 Kuriant v0.1 naudotas codex. Padėjo suprasti, kad atlikti užduoti parengti pradinį kodą, atlikti testus bei dokumentaciją.
+
+## Šaltiniai, kodo kilmė ir indėlis
+
+- Verslo modelio prielaidos ir etapų reikalavimai paimti iš kurso 4-osios praktinės užduoties aprašo.
+- Vietinio tinklo paleidimas, sutarties diegimas ir testavimas remiasi [„Foundry“ dokumentacija](https://getfoundry.sh/reference/).
+- DApp piniginės užklausos remiasi [„MetaMask“ dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/). Lėšų atsiėmimo tvarka atitinka [„Solidity“ saugumo rekomendaciją](https://docs.soliditylang.org/en/v0.8.28/security-considerations.html#use-the-checks-effects-interactions-pattern).
+- Teste `Withdrawal.t.sol` deklaruota tik reikalinga „Foundry“ testavimo sąsajos `Vm` dalis. Įvykių struktūra atitinka [oficialią `Vm.Log` apibrėžtį](https://foundry-rs.github.io/foundry/foundry_evm_core/abi/Vm/struct.Log.html). Sutarties, C++ programos ir DApp kodas parengtas šiam projektui su „Codex“ pagalba.
+- Mano indėlis – pasirinkau C++ projekto įgyvendinimui, paruošiau vietinę „Foundry“ aplinką, paleidau v0.1 diegimą ir testus, v0.2 prijungiau „MetaMask“ prie „Anvil“ ir rankiniu būdu patikrinau pirkimą.
