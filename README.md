@@ -6,19 +6,18 @@ Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Dieg
 
 | Versija | Apimtis | Būsena |
 | --- | --- | --- |
-| v0.1 | Verslo modelis, sekų diagrama, sutartis, vietinis diegimas ir C++ testai | Įgyvendinta ir patikrinta vietiniame tinkle |
-| v0.2 | DApp su „MetaMask“, išplėsti C++ testai ir paleidimo instrukcijos | Įgyvendinta |
+| v0.1 | Verslo modelis, sekų diagrama, sutartis, vietinis diegimas ir integraciniai testai | Įgyvendinta ir patikrinta vietiniame tinkle |
+| v0.2 | DApp su „MetaMask“, išplėsti integraciniai testai ir paleidimo instrukcijos | Įgyvendinta |
 | v0.3 | DI peržiūra, išmokos įvykių tvarka ir piniginės konteksto patikra | Įgyvendinta |
 
 ## Etapai
 
-- **v0.1.** Aprašytas pirkimo ir pristatymo procesas, sukurta sekų diagrama ir „Solidity“ sutartis. Vietiniame „Anvil“ tinkle patikrintas diegimas ir pagrindiniai scenarijai su C++ testais.
+- **v0.1.** Aprašytas pirkimo ir pristatymo procesas, sukurta sekų diagrama ir „Solidity“ sutartis. Vietiniame „Anvil“ tinkle patikrintas diegimas ir pagrindiniai scenarijai integraciniais testais.
 - **v0.2.** Pridėta naršyklės DApp su „MetaMask“. Pirkėjas, pardavėjas ir kurjeris galėjo atlikti savo veiksmus per sąsają. Išplėsti integraciniai testai ir papildytos paleidimo instrukcijos.
 - **v0.3.** Po DI peržiūros sutvarkyta išmokos įvykių tvarka ir pridėti regresijos testai. DApp prieš siųsdama operaciją iš naujo patikrina aktyvią „MetaMask“ paskyrą ir tinklą.
 
 ## Papildomos užduotys
 
-- **Perėjimas į „JavaScript“.** C++ diegimo komanda, integraciniai testai ir vietinis DApp serveris perrašyti „JavaScript“ ir paleidžiami su „Node.js“.
 - **„MetaMask“ prijungimas ir atjungimas.** DApp rodo prisijungimo būseną ir aktyvios paskyros adresą. Mygtukas **Atsijungti nuo „MetaMask“** atšaukia svetainės leidimą pasiekti piniginės paskyras.
 - **Sutarties įkėlimo patikros.** Klaidingas arba nulinis sutarties adresas pažymimas įvesties lauke. Bandant įkelti sutartį be „MetaMask“, rodomas pranešimas. Tikrinamas iš sutarties gautų dalyvių adresų formatas.
 - **Rankinis bandymas vietiniame tinkle.** Su trimis „MetaMask“ paskyromis atliktas visas scenarijus „Anvil“ tinkle (ID `1337`). Pirkėjas sumokėjo 1 testinį ETH, pardavėjas patvirtino užsakymą ir paskyrė kurjerį, kurjeris pažymėjo pristatymą, pirkėjas patvirtino gavimą, o pardavėjas atsiėmė įmoką. Galutinė būsena buvo **Užbaigta**, o pardavėjo atsiimama suma tapo **0 ETH**.
@@ -127,7 +126,7 @@ Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutar
 
 ## Testai
 
-`node src/delivery.mjs test` vykdo du „JavaScript“ integracinius scenarijus ir kiekvienam diegia naują sutartį. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjams priskirtos sumos ir sutarties balansas.
+`node src/delivery.mjs test` paleidžia visą „JavaScript“ testų rinkinį veikiančiame „Anvil“ tinkle. Tikrinami pirkimas, pristatymas, atšaukimas, grąžinimas, dalyvių teisės, išmokos įvykių tvarka ir išmokos pakartojimas po gavėjo atmetimo. Pagalbinė sutartis `tests/WithdrawalRecipient.sol` imituoja išmoką laikinai atmetantį gavėją.
 
 | Grupė | Ką tikrina |
 | --- | --- |
@@ -138,7 +137,7 @@ Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutar
 
 **Rankinė patikra su „MetaMask“.** Naršyklėje prijungėme piniginę, perjungėme ją iš tinklo ID `1` į vietinį tinklą `1337` ir įkėlėme sutartį. Puslapyje buvo rodoma prekė „Backpack“, kaina 1 ETH ir būsena **Paskelbta**. Importavome „Anvil“ pirkėjo paskyrą #1. Pirkimo bandymą piniginė atmetė, kol importuotai paskyrai nesuteikėme prieigos prie puslapio per **Connect**. Prijungus paskyrą, pirkimo operacija pavyko.
 
-**Automatinė patikra.** Išplėsti v0.2 C++ testai praėjo tikrame „Anvil“ tinkle per IPC. DApp integracijos patikra su imituota pinigine apėmė pristatymą, išmoką, atšaukimą ir grąžinimą, taip pat paskyros ir tinklo pakeitimą bei operacijos atmetimą.
+**Automatinė patikra.** Išplėsti v0.2 integraciniai testai praėjo tikrame „Anvil“ tinkle per IPC. DApp integracijos patikra su imituota pinigine apėmė pristatymą, išmoką, atšaukimą ir grąžinimą, taip pat paskyros ir tinklo pakeitimą bei operacijos atmetimą.
 
 ## Įrankiai
 
@@ -153,7 +152,7 @@ Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutar
 
 ### v0.3 peržiūra
 
-Peržiūrai naudotas „OpenAI Codex“ (GPT-6). Peržiūrint taikyti v0.3 reikalavimai ir išnagrinėti `contracts/Delivery.sol`, `web/app.js` bei esami C++ testai. Palyginimo pagrindas yra išsaugotas v0.2 Git įrašas `4617af4`.
+Peržiūrai naudotas „OpenAI Codex“ (GPT-6). Peržiūrint taikyti v0.3 reikalavimai ir išnagrinėti `contracts/Delivery.sol`, `web/app.js` bei esami integraciniai testai. Palyginimo pagrindas yra išsaugotas v0.2 Git įrašas `4617af4`.
 
 | Peržiūros klausimas | Pasiūlymas ir sprendimas |
 | --- | --- |
@@ -163,11 +162,11 @@ Peržiūrai naudotas „OpenAI Codex“ (GPT-6). Peržiūrint taikyti v0.3 reika
 
 ### v0.2 ir v0.3 palyginimas
 
-Abiem versijoms naudoti tie patys C++ scenarijai, „Solidity“ 0.8.28, „Foundry“ 1.10.1 ir švieži „Anvil“ tinklai su ID `1337`, keturiomis paskyromis bei 1 ETH prekės kaina. C++ testuose ryšiui naudotas IPC. Abu nauji `WithdrawalTest` testai paleisti ir su v0.2 sutartimi, laikinai įkeliant tą patį testų failą į v0.2 kopiją. DApp patikrinta abiejose versijose su tuo pačiu imituotu „MetaMask“ paskyros pasikeitimu be `accountsChanged` pranešimo.
+Istoriniam v0.2 ir v0.3 palyginimui naudoti tie patys integraciniai scenarijai, „Solidity“ 0.8.28, „Foundry“ 1.10.1 ir švieži „Anvil“ tinklai su ID `1337`, keturiomis paskyromis bei 1 ETH prekės kaina. Išmokos regresijos scenarijai ir piniginės konteksto pasikeitimas tikrinti abiejose sutarties versijose.
 
 | Patikra | v0.2 | v0.3 |
 | --- | --- | --- |
-| C++ pirkimo, pristatymo, atšaukimo, lėšų ir teisių scenarijai | Abu praėjo. | Abu praėjo. |
+| Pirkimo, pristatymo, atšaukimo, lėšų ir teisių scenarijai | Abu praėjo. | Abu praėjo. |
 | `Withdrawn` ir gavėjo įvykių tvarka | Testas nepraėjo. Gavėjo įvykis buvo pirmas. | Testas praėjo. `Withdrawn` buvo pirmas. |
 | Gavėjas atmeta išmoką, paskui ją priima | Testas praėjo. Kreditas išliko ir išmoka pavyko pakartojus. | Tas pats rezultatas. |
 | Paskyra pakeičiama prieš pirkimą | Vienas `eth_sendTransaction` bandymas su sena paskyra. Imituota piniginė jį atmetė. | Nė vieno siuntimo bandymo su sena paskyra. Sąsaja parodė naują paskyrą, o pakartotas pirkimas pavyko. |
@@ -177,9 +176,9 @@ Išmokos įvykių tvarka tapo nuspėjama, o DApp pateikia aiškesnę žinutę ir
 Išmokos regresijos testus galima pakartoti projekto aplanke.
 
 ```powershell
-forge test --offline --match-contract WithdrawalTest
+node src/delivery.mjs test
 ```
 
-Rengiant v0.2 „Codex“ padėjo įgyvendinti DApp, išplėsti C++ testus ir atnaujinti paleidimo instrukcijas. Operacijų patvirtinimas naršyklėje pagrįstas [„MetaMask“ JSON-RPC dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/).
+Rengiant v0.2 „Codex“ padėjo įgyvendinti DApp, išplėsti integracinius testus ir atnaujinti paleidimo instrukcijas. Operacijų patvirtinimas naršyklėje pagrįstas [„MetaMask“ JSON-RPC dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/).
 
 Kuriant v0.1 naudotas codex. Padėjo suprasti, kaip atlikti užduotį, parengti pradinį kodą, atlikti testus bei dokumentaciją.

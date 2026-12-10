@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { runTests } from "../tests/delivery.mjs";
+import { runWithdrawalTests } from "../tests/withdrawal.mjs";
 import { serve } from "./web.mjs";
 
 const rpcUrl = process.env.DELIVERY_RPC_URL || "http://127.0.0.1:8545";
@@ -35,25 +36,33 @@ class Client {
   }
 
   async deploy() {
+    const deployment = await this.deployContract("contracts/Delivery.sol:Delivery", [
+      this.product, this.price.toString()
+    ]);
+    this.contract = deployment.address;
+    this.selectors = deployment.selectors;
+  }
+
+  async deployContract(target, args = []) {
     const output = execFileSync("forge", [
-      "create", "contracts/Delivery.sol:Delivery", "--rpc-url", rpcUrl,
+      "create", target, "--rpc-url", rpcUrl,
       "--broadcast", "--unlocked", "--from", this.accounts[0], "--json",
-      "--constructor-args", this.product, this.price.toString()
+      ...(args.length ? ["--constructor-args", ...args] : [])
     ], { cwd: projectRoot, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
     const { deployedTo } = JSON.parse(output);
     if (!/^0x[0-9a-f]{40}$/i.test(deployedTo)) throw new Error("Missing deployment address");
-    this.contract = deployedTo;
-    const artifact = await readFile(new URL("../out/Delivery.sol/Delivery.json", import.meta.url), "utf8");
-    this.selectors = JSON.parse(artifact).methodIdentifiers;
+    const [source, name] = target.split(":");
+    const artifact = await readFile(new URL("../out/" + source.split("/").at(-1) + "/" + name + ".json", import.meta.url), "utf8");
+    return { address: deployedTo.toLowerCase(), selectors: JSON.parse(artifact).methodIdentifiers };
   }
 
-  calldata(signature, address = "") {
-    return "0x" + this.selectors[signature] + address.slice(2).padStart(address ? 64 : 0, "0");
+  calldata(signature, address = "", selectors = this.selectors) {
+    return "0x" + selectors[signature] + address.slice(2).padStart(address ? 64 : 0, "0");
   }
 
-  async read(signature, address) {
+  async read(signature, address, target = this.contract, selectors = this.selectors) {
     return BigInt(await rpc("eth_call", [
-      { to: this.contract, data: this.calldata(signature, address) }, "latest"
+      { to: target, data: this.calldata(signature, address, selectors) }, "latest"
     ]));
   }
 
@@ -67,16 +76,20 @@ class Client {
   }
 
   async send(role, signature, { address, value = 0n } = {}) {
+    const receipt = await this.transact(role, this.contract, this.calldata(signature, address), value);
+    return receipt.status === "0x1";
+  }
+
+  async transact(role, to, data, value = 0n) {
     const hash = await rpc("eth_sendTransaction", [{
-      from: this.accounts[role], to: this.contract, data: this.calldata(signature, address),
+      from: this.accounts[role], to, data,
       gas: "0x7a120", value: "0x" + value.toString(16)
     }]);
     const deadline = Date.now() + 15000;
     while (Date.now() < deadline) {
       const receipt = await rpc("eth_getTransactionReceipt", [hash]);
       if (receipt) {
-        if (receipt.status === "0x1") return true;
-        if (receipt.status === "0x0") return false;
+        if (["0x1", "0x0"].includes(receipt.status)) return receipt;
         throw new Error("Unexpected transaction status for " + hash);
       }
       await delay(100);
@@ -113,7 +126,8 @@ async function main() {
   const client = new Client(accounts);
   if (mode === "test") {
     await runTests(client);
-    console.log("Passed purchase, delivery, cancellation, refund and access checks");
+    await runWithdrawalTests(client, rpc);
+    console.log("Passed purchase, delivery, cancellation, refund, access and withdrawal regression checks");
     return;
   }
 
