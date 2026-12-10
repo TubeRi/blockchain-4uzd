@@ -124,6 +124,33 @@ Puslapis iš sutarties skaito prekės pavadinimą, kainą, užsakymo būseną, d
 
 Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutartį ir įkelkite naują adresą. Norėdami patikrinti „MetaMask“ atmetimą, pasirinkite **Pirkti** ir atmeskite operaciją piniginėje. Sąsaja turi parodyti pranešimą, o būsena turi likti **Paskelbta**. Pakeitę paskyrą patikrinkite, ar mygtukai atitinka jos teises.
 
+### DApp sąsaja
+
+- **Prisijungimas.** Rodoma piniginės būsena, aktyvios paskyros adresas ir tinklas. Viršuje esantis mygtukas prijungia „MetaMask“ arba atšaukia svetainės prieigą prie piniginės. Sutartis įkeliama pasirinkus tinklą ir įvedus diegimo metu gautą adresą.
+- **Užsakymo kortelė.** Rodomas prekės pavadinimas, eigos juosta, kaina, sutartyje laikoma įmoka ir aktyvios paskyros atsiimama suma. Dalyvių skiltyje matyti pardavėjo, pirkėjo bei kurjerio adresai ir aktyvios paskyros vaidmuo.
+- **Kitas veiksmas.** Sąsaja rodo veiksmus pagal vaidmenį ir užsakymo būseną. Pardavėjui tvirtinant užsakymą atsiranda atskiras kurjerio adreso laukas. Operacija patvirtinama „MetaMask“, o po jos DApp parodo rezultatą ir atnaujina užsakymo duomenis.
+
+### Mokėjimo eiga ir ekrano nuotraukos
+
+Nuotraukose parodytos demonstracinės DApp būsenos. Lentelėje aprašytas visas 1 testinio ETH scenarijus, rankiniu būdu išbandytas vietiniame „Anvil“ tinkle su „MetaMask“.
+
+| Veiksmas | Ką parodo DApp | Kas vyksta su įmoka |
+| --- | --- | --- |
+| Įkeliama sutartis | **Paskelbta**, yra mygtukas **Pirkti** | Kaina 1 ETH, įmoka 0 ETH. |
+| Pirkėjas paspaudžia **Pirkti** ir patvirtina mokėjimą | **Užsakyta** | Sutartyje laikomas 1 ETH. |
+| Pardavėjas įveda kurjerio adresą ir patvirtina užsakymą | **Patvirtinta**, įrašytas kurjerio adresas | Sutartyje toliau laikomas 1 ETH. |
+| Kurjeris paspaudžia **Pažymėti pristatyta** | **Pristatyta**, pirkėjas gali patvirtinti gavimą | Sutartyje toliau laikomas 1 ETH. |
+| Pirkėjas paspaudžia **Patvirtinti gavimą** | **Užbaigta** | Laikoma įmoka tampa 0 ETH, pardavėjui priskiriamas atsiimamas 1 ETH. |
+| Pardavėjas paspaudžia **Atsiimti lėšas** | Rodoma **Operacija patvirtinta** | Pardavėjui pervedamas 1 ETH, jo atsiimama suma tampa 0 ETH. |
+
+**Prieš mokėjimą.** Įkelta prekė ir rodoma pirkėjui skirta parinktis **Pirkti**.
+
+![Paskelbta prekė, 1 ETH kaina ir pirkimo mygtukas](docs/screenshots/paskelbta.png)
+
+**Po pristatymo.** Įmoka tebelaikoma sutartyje, kol pirkėjas patvirtins gavimą.
+
+![Pristatytas užsakymas ir gavimo patvirtinimo mygtukas](docs/screenshots/pristatyta.png)
+
 ## Testai
 
 `node src/delivery.mjs test` paleidžia visą „JavaScript“ testų rinkinį veikiančiame „Anvil“ tinkle. Tikrinami pirkimas, pristatymas, atšaukimas, grąžinimas, dalyvių teisės, išmokos įvykių tvarka ir išmokos pakartojimas po gavėjo atmetimo. Pagalbinė sutartis `tests/WithdrawalRecipient.sol` imituoja išmoką laikinai atmetantį gavėją.
