@@ -43,6 +43,7 @@ let revision = 0;
 let readId = 0;
 let walletChanges = 0;
 let pending = false;
+let walletRequestPending = false;
 
 const request = (method, params = []) => wallet.request({ method, params });
 const quantity = value => "0x" + value.toString(16);
@@ -91,6 +92,10 @@ function availableActions() {
 }
 
 function render() {
+  const connect = get("connect");
+  connect.textContent = account ? "Atsijungti nuo „MetaMask“" : "Prisijungti su „MetaMask“";
+  connect.disabled = walletRequestPending;
+  get("wallet-status").textContent = account ? "Prisijungta prie „MetaMask“" : "Neprisijungta";
   get("account").textContent = account || "Neprisijungta";
   get("network").textContent = networks[chainId]
     ? `${networks[chainId].chainName} (${Number(chainId)})`
@@ -152,7 +157,11 @@ function render() {
 async function refresh(showLoading = false) {
   const current = revision;
   const reading = ++readId;
-  if (!wallet || !contract) return;
+  if (!contract) return;
+  if (!wallet) {
+    message("connection-status", "Idiekite MetaMask pletini ir atnaujinkite puslapi.", true);
+    return;
+  }
   if (chainId !== target) {
     message("connection-status", `Perjunkite piniginę į „${networks[target].chainName}“ tinklą.`, true);
     return;
@@ -169,7 +178,10 @@ async function refresh(showLoading = false) {
       call("product"), call("price"), call("seller"), call("buyer"), call("courier"),
       call("state"), call("escrow"), owner ? call("credit", word(owner)) : "0x0"
     ]);
-    const readAddress = result => "0x" + result.slice(-40).toLowerCase();
+    const readAddress = result => {
+      if (!/^0x0{24}[0-9a-f]{40}$/i.test(result)) throw new Error("Sutartis grazino netinkama adresa.");
+      return "0x" + result.slice(-40).toLowerCase();
+    };
     const stateNumber = Number(BigInt(state));
     if (stateNumber < 0 || stateNumber >= stateNames.length) throw new Error("Neatpažįstama sutarties būsena.");
     if (current !== revision || reading !== readId) return;
@@ -270,13 +282,19 @@ get("contract-form").addEventListener("submit", event => {
   event.preventDefault();
   const address = get("contract-address").value.trim().toLowerCase();
   if (!isAddress(address) || address === zero) {
+    get("contract-address").setAttribute("aria-invalid", "true");
     message("connection-status", "Įveskite galiojantį sutarties adresą.", true);
     return;
   }
+  get("contract-address").removeAttribute("aria-invalid");
   contract = address;
   contextChanged();
 });
 get("contract-address").addEventListener("input", () => {
+  if (get("contract-address").hasAttribute("aria-invalid")) {
+    get("contract-address").removeAttribute("aria-invalid");
+    message("connection-status", "");
+  }
   if (contract && get("contract-address").value.trim().toLowerCase() !== contract) {
     contract = "";
     contextChanged();
@@ -288,15 +306,27 @@ get("courier-address").addEventListener("input", () => {
   message("courier-error", "");
 });
 get("connect").addEventListener("click", async () => {
+  if (walletRequestPending) return;
   if (!wallet) {
     message("connection-status", "Įdiekite „MetaMask“ plėtinį ir atnaujinkite puslapį.", true);
     return;
   }
+  const disconnect = Boolean(account);
+  walletRequestPending = true;
+  render();
   try {
-    await request("eth_requestAccounts");
+    if (disconnect) {
+      await request("wallet_revokePermissions", [{ eth_accounts: {} }]);
+    } else {
+      await request("eth_requestAccounts");
+    }
     await syncWallet();
+    if (disconnect && account) throw new Error("„MetaMask“ vis dar suteikia svetainei prieigą prie paskyros.");
   } catch (error) {
     message("connection-status", describe(error), true);
+  } finally {
+    walletRequestPending = false;
+    render();
   }
 });
 get("switch-network").addEventListener("click", async () => {
@@ -325,6 +355,7 @@ get("target-network").addEventListener("change", event => {
   target = event.target.value;
   contract = "";
   get("contract-address").value = "";
+  get("contract-address").removeAttribute("aria-invalid");
   contextChanged();
 });
 
@@ -346,5 +377,7 @@ if (wallet) {
     contextChanged();
   });
   syncWallet().catch(error => message("connection-status", describe(error), true));
+} else if (contract) {
+  refresh();
 }
 render();

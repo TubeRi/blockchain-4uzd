@@ -1,6 +1,6 @@
 # Blokų grandinių technologijų 4-oji užduotis
 
-Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Diegimą ir automatinius testus vietiniame Ethereum tinkle valdo JavaScript programa, paleidziama su Node.js.
+Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Diegimą ir automatinius testus vietiniame Ethereum tinkle valdo C++17 programa.
 
 ## Versijos
 
@@ -9,13 +9,6 @@ Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Dieg
 | v0.1 | Verslo modelis, sekų diagrama, sutartis, vietinis diegimas ir C++ testai | Įgyvendinta ir patikrinta vietiniame tinkle |
 | v0.2 | DApp su „MetaMask“, išplėsti C++ testai ir paleidimo instrukcijos | Įgyvendinta |
 | v0.3 | DI peržiūra, išmokos įvykių tvarka ir piniginės konteksto patikra | Įgyvendinta |
-| Dabartine versija | Diegimas, integraciniai testai ir DApp serveris perkelti i „JavaScript“ | Igyvendinta |
-
-## Etapai
-
-- **v0.1.** Aprašytas pirkimo ir pristatymo modelis, sukurta „Solidity“ sutartis ir C++ programa jai diegti bei testuoti vietiniame „Anvil“ tinkle.
-- **v0.2.** Pridėta DApp sąsaja su „MetaMask“ ir C++ komanda jai paleisti. Užsakymo veiksmus tapo galima atlikti naršyklėje. Išplėsti C++ testai.
-- **v0.3.** Po DI peržiūros sutvarkyta išmokos įvykių tvarka ir pridėta „MetaMask“ paskyros bei tinklo patikra prieš siunčiant operaciją. Pridėti išmokos testai ir palyginti rezultatai su v0.2.
 
 ## Problema
 
@@ -53,10 +46,6 @@ Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiunt�
 | Atšaukti užsakymą | `cancel()` | Pirkėjas | `Ordered` → `Cancelled` |
 | Atsiimti priskirtas lėšas | `withdraw()` | Lėšų gavėjas | Būsena nesikeičia |
 
-## Sekų diagrama
-
-![Prekės pirkimo, pristatymo ir atšaukimo sekų diagrama](docs/sequence.svg)
-
 ## Proceso taisyklės
 
 - Diegiant sutartį reikia pateikti netuščią prekės pavadinimą ir didesnę už nulį kainą.
@@ -80,7 +69,7 @@ Sutartis remiasi kurjerio ir pirkėjo patvirtinimais. Jei pardavėjas nepatvirti
 
 ## Paleidimas
 
-Reikia Node.js 22 arba naujesnes versijos, [Foundry](https://getfoundry.sh/introduction/installation/) ir MetaMask narsykles pletinio.
+Reikia `g++`, [„Foundry“](https://getfoundry.sh/introduction/installation/) ir „MetaMask“ naršyklės plėtinio.
 
 **1. Paleiskite vietinį tinklą ir palikite terminalą atidarytą.**
 
@@ -92,12 +81,11 @@ Reikia Node.js 22 arba naujesnes versijos, [Foundry](https://getfoundry.sh/intro
 
 ```powershell
 $env:Path = "$env:USERPROFILE\.foundry\bin;$env:Path"
-node src/delivery.mjs deploy
-node src/delivery.mjs test
-node src/delivery.mjs serve
+g++ -std=c++17 src/delivery.cpp src/web.cpp tests/delivery.cpp -o delivery.exe -lws2_32
+.\delivery.exe deploy
+.\delivery.exe test
+.\delivery.exe serve
 ```
-
-Jei vietines HTTP jungtys ribojamos, paleiskite Anvil su papildoma parinktimi `--ipc`. Pries vykdydami diegimo ir testavimo komandas nustatykite `$env:DELIVERY_RPC_URL = '\\.\pipe\anvil.ipc'`. DApp ir MetaMask vietiniam tinklui vis tiek naudoja HTTP.
 
 **3. Atidarykite [DApp](http://127.0.0.1:8080) ir prisijunkite su „MetaMask“.**
 
@@ -124,21 +112,9 @@ Puslapis iš sutarties skaito prekės pavadinimą, kainą, užsakymo būseną, d
 
 Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutartį ir įkelkite naują adresą. Norėdami patikrinti „MetaMask“ atmetimą, pasirinkite **Pirkti** ir atmeskite operaciją piniginėje. Sąsaja turi parodyti pranešimą, o būsena turi likti **Paskelbta**. Pakeitę paskyrą patikrinkite, ar mygtukai atitinka jos teises.
 
-## Sąsajos ekranvaizdžiai
-
-Ekranvaizdžiuose rodoma projekto DApp sąsaja su demonstraciniais adresais ir imituotais sutarties duomenimis.
-
-**Paskelbta.** Prekė kainuoja 1 ETH, o užsakymas dar nepateiktas. Sąsajoje rodomas mygtukas **Pirkti**.
-
-![Paskelbta prekė ir pirkimo mygtukas](docs/screenshots/paskelbta.png)
-
-**Pristatyta.** Kurjeris pažymėjo pristatymą, sutartyje laikoma 1 ETH įmoka ir pirkėjas gali patvirtinti gavimą.
-
-![Pristatytas užsakymas ir gavimo patvirtinimo mygtukas](docs/screenshots/pristatyta.png)
-
 ## Testai
 
-`node src/delivery.mjs test` vykdo du „JavaScript“ integracinius scenarijus ir kiekvienam diegia naują sutartį. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjų kreditai ir sutarties balansas.
+`.\delivery.exe test` vykdo du C++ scenarijus ir kiekvienam diegia naują sutartį. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjų kreditai ir sutarties balansas.
 
 | Grupė | Ką tikrina |
 | --- | --- |
@@ -155,7 +131,7 @@ Ekranvaizdžiuose rodoma projekto DApp sąsaja su demonstraciniais adresais ir i
 
 | Įrankis | Paskirtis |
 | --- | --- |
-| Node.js 22+ | JavaScript diegimo komanda, integraciniai testai ir vietinis DApp serveris. |
+| C++17 ir `g++` | C++ programos ir testų kūrimas bei kompiliavimas. |
 | „Solidity“ 0.8.28 | Ethereum išmanioji sutartis. |
 | „Foundry“ 1.10.1 | `anvil` paleidžia vietinį tinklą, `forge` kompiliuoja ir diegia sutartį, `cast` siunčia operacijas bei skaito duomenis. |
 | HTML, CSS ir naršyklės „JavaScript“ | DApp puslapis ir ryšys su „MetaMask“. |
@@ -193,12 +169,4 @@ forge test --offline --match-contract WithdrawalTest
 
 Rengiant v0.2 „Codex“ padėjo įgyvendinti DApp, išplėsti C++ testus ir atnaujinti paleidimo instrukcijas. Operacijų patvirtinimas naršyklėje pagrįstas [„MetaMask“ JSON-RPC dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/).
 
-Kuriant v0.1 naudotas codex. Padėjo suprasti, kad atlikti užduoti parengti pradinį kodą, atlikti testus bei dokumentaciją.
-
-## Šaltiniai, kodo kilmė ir indėlis
-
-- Verslo modelio prielaidos ir etapų reikalavimai paimti iš kurso 4-osios praktinės užduoties aprašo.
-- Vietinio tinklo paleidimas, sutarties diegimas ir testavimas remiasi [„Foundry“ dokumentacija](https://getfoundry.sh/reference/).
-- DApp piniginės užklausos remiasi [„MetaMask“ dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/). Lėšų atsiėmimo tvarka atitinka [„Solidity“ saugumo rekomendaciją](https://docs.soliditylang.org/en/v0.8.28/security-considerations.html#use-the-checks-effects-interactions-pattern).
-- Teste `Withdrawal.t.sol` deklaruota tik reikalinga „Foundry“ testavimo sąsajos `Vm` dalis. Įvykių struktūra atitinka [oficialią `Vm.Log` apibrėžtį](https://foundry-rs.github.io/foundry/foundry_evm_core/abi/Vm/struct.Log.html). Sutarties, C++ programos ir DApp kodas parengtas šiam projektui su „Codex“ pagalba.
-- Mano indėlis – pasirinkau C++ projekto įgyvendinimui, paruošiau vietinę „Foundry“ aplinką, paleidau v0.1 diegimą ir testus, v0.2 prijungiau „MetaMask“ prie „Anvil“ ir rankiniu būdu patikrinau pirkimą.
+Kuriant v0.1 naudotas codex. Padėjo suprasti, kaip atlikti užduotį, parengti pradinį kodą, atlikti testus bei dokumentaciją.
