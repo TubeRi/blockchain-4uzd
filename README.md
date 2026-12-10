@@ -1,6 +1,6 @@
 # Blokų grandinių technologijų 4-oji užduotis
 
-Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Diegimą ir automatinius testus vietiniame Ethereum tinkle valdo C++17 programa.
+Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Diegimas, integraciniai testai ir vietinis DApp serveris paleidžiami su „Node.js“.
 
 ## Versijos
 
@@ -9,6 +9,20 @@ Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Dieg
 | v0.1 | Verslo modelis, sekų diagrama, sutartis, vietinis diegimas ir C++ testai | Įgyvendinta ir patikrinta vietiniame tinkle |
 | v0.2 | DApp su „MetaMask“, išplėsti C++ testai ir paleidimo instrukcijos | Įgyvendinta |
 | v0.3 | DI peržiūra, išmokos įvykių tvarka ir piniginės konteksto patikra | Įgyvendinta |
+
+## Etapai
+
+- **v0.1.** Aprašytas pirkimo ir pristatymo procesas, sukurta sekų diagrama ir „Solidity“ sutartis. Vietiniame „Anvil“ tinkle patikrintas diegimas ir pagrindiniai scenarijai su C++ testais.
+- **v0.2.** Pridėta naršyklės DApp su „MetaMask“. Pirkėjas, pardavėjas ir kurjeris galėjo atlikti savo veiksmus per sąsają. Išplėsti integraciniai testai ir papildytos paleidimo instrukcijos.
+- **v0.3.** Po DI peržiūros sutvarkyta išmokos įvykių tvarka ir pridėti regresijos testai. DApp prieš siųsdama operaciją iš naujo patikrina aktyvią „MetaMask“ paskyrą ir tinklą.
+
+## Papildomos užduotys
+
+- **Perėjimas į „JavaScript“.** C++ diegimo komanda, integraciniai testai ir vietinis DApp serveris perrašyti „JavaScript“ ir paleidžiami su „Node.js“.
+- **„MetaMask“ prijungimas ir atjungimas.** DApp rodo prisijungimo būseną ir aktyvios paskyros adresą. Mygtukas **Atsijungti nuo „MetaMask“** atšaukia svetainės leidimą pasiekti piniginės paskyras.
+- **Sutarties įkėlimo patikros.** Klaidingas arba nulinis sutarties adresas pažymimas įvesties lauke. Bandant įkelti sutartį be „MetaMask“, rodomas pranešimas. Tikrinamas iš sutarties gautų dalyvių adresų formatas.
+- **Rankinis bandymas vietiniame tinkle.** Su trimis „MetaMask“ paskyromis atliktas visas scenarijus „Anvil“ tinkle (ID `1337`). Pirkėjas sumokėjo 1 testinį ETH, pardavėjas patvirtino užsakymą ir paskyrė kurjerį, kurjeris pažymėjo pristatymą, pirkėjas patvirtino gavimą, o pardavėjas atsiėmė įmoką. Galutinė būsena buvo **Užbaigta**, o pardavėjo atsiimama suma tapo **0 ETH**.
+- **Užstrigusios operacijos diagnostika.** Palyginus „Anvil“ laukiamą operacijos numerį su „MetaMask“ išsiųstos operacijos numeriu (`nonce`), aptiktas eilės tarpas. Išvalius vietinio tinklo operacijų istoriją „MetaMask“ ir pateikus pirkimą iš naujo, operacija buvo patvirtinta.
 
 ## Problema
 
@@ -69,7 +83,7 @@ Sutartis remiasi kurjerio ir pirkėjo patvirtinimais. Jei pardavėjas nepatvirti
 
 ## Paleidimas
 
-Reikia `g++`, [„Foundry“](https://getfoundry.sh/introduction/installation/) ir „MetaMask“ naršyklės plėtinio.
+Reikia „Node.js“ 22 arba naujesnės versijos, [„Foundry“](https://getfoundry.sh/introduction/installation/) ir „MetaMask“ naršyklės plėtinio.
 
 **1. Paleiskite vietinį tinklą ir palikite terminalą atidarytą.**
 
@@ -81,10 +95,9 @@ Reikia `g++`, [„Foundry“](https://getfoundry.sh/introduction/installation/) 
 
 ```powershell
 $env:Path = "$env:USERPROFILE\.foundry\bin;$env:Path"
-g++ -std=c++17 src/delivery.cpp src/web.cpp tests/delivery.cpp -o delivery.exe -lws2_32
-.\delivery.exe deploy
-.\delivery.exe test
-.\delivery.exe serve
+node src/delivery.mjs deploy
+node src/delivery.mjs test
+node src/delivery.mjs serve
 ```
 
 **3. Atidarykite [DApp](http://127.0.0.1:8080) ir prisijunkite su „MetaMask“.**
@@ -114,7 +127,7 @@ Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutar
 
 ## Testai
 
-`.\delivery.exe test` vykdo du C++ scenarijus ir kiekvienam diegia naują sutartį. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjų kreditai ir sutarties balansas.
+`node src/delivery.mjs test` vykdo du „JavaScript“ integracinius scenarijus ir kiekvienam diegia naują sutartį. Tikrinami operacijų kvitai, sutarties būsena, laikoma įmoka, gavėjams priskirtos sumos ir sutarties balansas.
 
 | Grupė | Ką tikrina |
 | --- | --- |
@@ -131,7 +144,7 @@ Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutar
 
 | Įrankis | Paskirtis |
 | --- | --- |
-| C++17 ir `g++` | C++ programos ir testų kūrimas bei kompiliavimas. |
+| „Node.js“ 22+ | „JavaScript“ diegimo komanda, integraciniai testai ir vietinis DApp serveris. |
 | „Solidity“ 0.8.28 | Ethereum išmanioji sutartis. |
 | „Foundry“ 1.10.1 | `anvil` paleidžia vietinį tinklą, `forge` kompiliuoja ir diegia sutartį, `cast` siunčia operacijas bei skaito duomenis. |
 | HTML, CSS ir naršyklės „JavaScript“ | DApp puslapis ir ryšys su „MetaMask“. |
@@ -159,7 +172,7 @@ Abiem versijoms naudoti tie patys C++ scenarijai, „Solidity“ 0.8.28, „Foun
 | Gavėjas atmeta išmoką, paskui ją priima | Testas praėjo. Kreditas išliko ir išmoka pavyko pakartojus. | Tas pats rezultatas. |
 | Paskyra pakeičiama prieš pirkimą | Vienas `eth_sendTransaction` bandymas su sena paskyra. Imituota piniginė jį atmetė. | Nė vieno siuntimo bandymo su sena paskyra. Sąsaja parodė naują paskyrą, o pakartotas pirkimas pavyko. |
 
-Išmokos įvykių tvarka tapo nuspėjama, o DApp pateikia aiškesnę žinutę ir apsaugo nuo siuntimo su pasenusiu kontekstu. Kiekvienam DApp veiksmui dabar reikia dviejų papildomų piniginės užklausų, vykdomų lygiagrečiai. Esami pagrindiniai scenarijai praėjo abiejose versijose. v0.3 naršyklėje su tikru „MetaMask“ plėtiniu dar nepatikrinta.
+Išmokos įvykių tvarka tapo nuspėjama, o DApp pateikia aiškesnę žinutę ir apsaugo nuo siuntimo su pasenusiu kontekstu. Kiekvienam DApp veiksmui dabar reikia dviejų papildomų piniginės užklausų, vykdomų lygiagrečiai. Esami pagrindiniai scenarijai praėjo abiejose versijose. Vėlesnis rankinis bandymas su „MetaMask“ ir „Anvil“ aprašytas skyriuje „Papildomos užduotys“.
 
 Išmokos regresijos testus galima pakartoti projekto aplanke.
 
