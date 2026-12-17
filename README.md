@@ -356,8 +356,6 @@ Rengiant v0.2 „Codex“ padėjo įgyvendinti DApp, išplėsti integracinius te
 
 Kuriant v0.1 naudotas codex. Padėjo suprasti, kaip atlikti užduotį, parengti pradinį kodą, atlikti testus bei dokumentaciją.
 
-Po v0.3 „Codex“ padėjo perkelti įrankius į „JavaScript“, įgyvendinti terminus, išmokas, pakartotinį skelbimą, automatinį sutarties įkėlimą, tinklo būsenos saugojimą ir parengti dujų sąnaudų analizę.
-
 ## Šaltiniai ir indėlis
 
-Verslo taisyklės paremtos Vilniaus universiteto ketvirtosios praktinės užduoties aprašu. Vietinio tinklo ir diegimo įrankiai aprašyti [Foundry dokumentacijoje](https://getfoundry.sh/). Automatinio sutarties nustatymų perdavimo idėja perimta iš [dziugasvas projekto](https://github.com/dziugasvas/blockchain-tech-4) ir pritaikyta „Forge“ bei „Node.js“. Su „Codex“ pagalba parengtas kodas ir patikros. Vietinį scenarijų su trimis „MetaMask“ paskyromis atlikau rankiniu būdu.
+Verslo taisyklės paremtos Vilniaus universiteto ketvirtosios praktinės užduoties aprašu. Vietinio tinklo ir diegimo įrankiai aprašyti [Foundry dokumentacijoje](https://getfoundry.sh/). Su „Codex“ pagalba parengtas kodas ir patikros. Vietinį scenarijų su trimis „MetaMask“ paskyromis atlikau rankiniu būdu.
