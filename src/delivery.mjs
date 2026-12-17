@@ -6,7 +6,7 @@ import { runTests, testDeadlines } from "../tests/delivery.mjs";
 import { runWithdrawalTests } from "../tests/withdrawal.mjs";
 import { serve } from "./web.mjs";
 
-const rpcUrl = process.env.DELIVERY_RPC_URL || "http://127.0.0.1:8545";
+let rpcUrl = process.env.DELIVERY_RPC_URL || "http://127.0.0.1:8545";
 const projectRoot = new URL("../", import.meta.url);
 
 async function rpc(method, params = []) {
@@ -151,8 +151,29 @@ async function startNetwork() {
 
 async function main() {
   const [mode] = process.argv.slice(2);
-  if (process.argv.length !== 3 || !["network", "save", "deploy", "test", "serve"].includes(mode)) {
-    throw new Error("Usage: node src/delivery.mjs network|save|deploy|test|serve");
+  if (process.argv.length !== 3 || !["network", "save", "deploy", "test", "gas", "serve"].includes(mode)) {
+    throw new Error("Usage: node src/delivery.mjs network|save|deploy|test|gas|serve");
+  }
+  if (mode === "gas") {
+    const { measureGas } = await import("../tests/gas.mjs");
+    const node = spawn("anvil", ["--port", "0", "--host", "127.0.0.1", "--chain-id", "1337", "--accounts", "4"],
+      { stdio: ["ignore", "pipe", "inherit"] });
+    try {
+      // Only use the ephemeral port announced by our own Anvil process.
+      rpcUrl = await new Promise((resolve, reject) => {
+        node.once("error", reject);
+        node.once("exit", () => reject(new Error("Anvil stopped before startup")));
+        let output = "";
+        node.stdout.on("data", chunk => {
+          output = (output + chunk).slice(-4096);
+          const port = output.match(/Listening on 127\.0\.0\.1:(\d+)/);
+          if (port) resolve("http://127.0.0.1:" + port[1]);
+        });
+      });
+      return await measureGas(new Client(await rpc("eth_accounts")), rpc);
+    } finally {
+      node.kill();
+    }
   }
   if (mode === "network") return startNetwork();
   if (mode === "save") return saveNetwork();
@@ -170,7 +191,7 @@ async function main() {
     // Time travel only on the dedicated test node, never on the demo chain.
     if (rpcUrl === "http://127.0.0.1:18557") {
       await testDeadlines(client, rpc);
-      console.log("Passed confirmation and delivery deadline checks");
+      console.log("Passed confirmation, delivery and buyer receipt deadline checks");
     } else {
       console.log("Skipped time travel. See README for isolated deadline tests.");
     }

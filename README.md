@@ -48,7 +48,7 @@ Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiunt�
 | `Listed` | Prekė paskelbta ir laukia užsakymo. |
 | `Ordered` | Pirkėjas sumokėjo, o įmoka laikoma sutartyje. |
 | `Confirmed` | Pardavėjas patvirtino užsakymą ir paskyrė kurjerį. |
-| `Delivered` | Kurjeris pažymėjo pristatymą. Sutartis laukia pirkėjo patvirtinimo. |
+| `Delivered` | Kurjeris pažymėjo pristatymą. Pirkėjas turi 60 sekundžių patvirtinti gavimą, vėliau išmoką gali inicijuoti pardavėjas. |
 | `Completed` | Pardavėjas gali atsiimti įmoką ir vėl paskelbti prekę. |
 | `Cancelled` | Pirkėjui atsiėmus įmoką, pardavėjas gali vėl paskelbti prekę. |
 
@@ -61,6 +61,7 @@ Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiunt�
 | Patvirtinti užsakymą ir paskirti kurjerį | `confirm(courier_)` | Pardavėjas | `Ordered` → `Confirmed` |
 | Pažymėti pristatymą | `markDelivered()` | Kurjeris | `Confirmed` → `Delivered` |
 | Patvirtinti gavimą | `accept()` | Pirkėjas | `Delivered` → `Completed` |
+| Priskirti išmoką pardavėjui | `claimPayment()` | Pardavėjas suėjus gavimo terminui | `Delivered` → `Completed` |
 | Atšaukti užsakymą | `cancel()` | Pirkėjas | `Ordered` → `Cancelled` |
 | Paskelbti iš naujo | `relist()` | Pardavėjas po išmokos | `Cancelled` arba `Completed` → `Listed` |
 | Priskirti grąžinimą pirkėjui | `expire()` | Bet kas pasibaigus terminui | `Ordered` arba `Confirmed` → `Cancelled` |
@@ -84,8 +85,9 @@ Viešai prieinami prekės pavadinimas, kaina, dalyvių adresai, būsena, užlaik
 ## Terminai ir pakartotinis pardavimas
 
 - Nuo pirkimo pardavėjas turi **60 sekundžių** patvirtinti užsakymą. Iki patvirtinimo pirkėjas gali pats atšaukti užsakymą.
-- Nuo patvirtinimo kurjeris turi **120 sekundžių** pažymėti pristatymą. Tuomet laikmatis sustoja.
-- Pasiekus terminą sutartis atmeta pavėluotą veiksmą. Bet kas gali spausti **Priskirti grąžinimą pirkėjui**. Sutartis pati operacijos nesiunčia. Tik pirkėjas gali atsiimti grąžinamą įmoką.
+- Nuo patvirtinimo kurjeris turi **120 sekundžių** pažymėti pristatymą. Tada prasideda pirkėjo patvirtinimo terminas.
+- Pasibaigus užsakymo patvirtinimo arba pristatymo terminui sutartis atmeta pavėluotą veiksmą. Bet kas gali spausti **Priskirti grąžinimą pirkėjui**. Sutartis pati operacijos nesiunčia. Tik pirkėjas gali atsiimti grąžinamą įmoką.
+- Kurjeriui pažymėjus pristatymą, pirkėjas turi **60 sekundžių** paspausti **Patvirtinti gavimą** ir patvirtinti operaciją. Jei nespėja, tik pardavėjas gali spausti **Priskirti išmoką pardavėjui**. Abiem atvejais įmoka tampa prieinama pardavėjui.
 - Po sėkmingo pardavimo lėšas atsiima pardavėjas. Abiem atvejais gavėjui paspaudus **Atsiimti lėšas** ir patvirtinus išmoką pardavėjas gali spausti **Paskelbti iš naujo**. Sutartis išvalo pirkėjo bei kurjerio adresus ir išlaiko prekę, kainą bei įvykių istoriją.
 
 Laikmatis skaičiuoja likusį laiką pagal tinklo būsimo bloko laiką ir nuo užklausos praėjusias sekundes. Jei būsimo bloko duomenų nėra, naudojamas paskutinis blokas. Atnaujinus duomenis laikmatis sinchronizuojamas iš naujo. Sutartis tikrina operacijos bloko laiką. Demonstracinius intervalus keiskite Delivery.sol konstantose prieš diegimą.
@@ -101,7 +103,7 @@ Tikrinama, kad likus sekundei grąžinimas negalimas, suėjus terminui atmetamas
 
 ## Modelio ribos
 
-Vienu metu galimas vienas užsakymas. Sutartis negali patikrinti fizinio pristatymo. Kurjeriui pažymėjus pristatymą, pirkėjo patvirtinimui termino nėra. Jei pirkėjas nepatvirtina gavimo, įmoka lieka sutartyje. Ginčų sprendimas nenumatytas.
+Vienu metu galimas vienas užsakymas. Sutartis negali patikrinti fizinio pristatymo. Po 60 sekundžių pardavėjas gali remtis vien kurjerio patvirtinimu, todėl modelis priklauso nuo kurjerio sąžiningumo. Ginčų sprendimas nenumatytas.
 
 ## Sekų diagrama
 

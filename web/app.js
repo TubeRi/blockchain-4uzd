@@ -1,6 +1,6 @@
 // Selectors from the ABI of contracts/Delivery.sol.
 const selector = {
-  expire: "79599f96", deadline: "29dcb0cf",
+  claimPayment: "c7dea2f2", expire: "79599f96", deadline: "29dcb0cf",
   product: "bf9ce952", price: "a035b1fe", seller: "08551a53", buyer: "7150d8ae",
   courier: "50a7f7d3", state: "c19d93fb", escrow: "e2fdcc17", credit: "d5d44d80",
   order: "bf15071d", confirm: "eb4dd8f2", markDelivered: "597825d0",
@@ -99,7 +99,7 @@ function showDeadline() {
   const timer = get("deadline");
   timer.hidden = !order.deadline;
   if (timer.hidden) return;
-  const label = order.state === 1 ? "Užsakymo patvirtinimas" : "Pristatymas";
+  const label = order.state === 1 ? "Užsakymo patvirtinimas" : order.state === 2 ? "Pristatymas" : "Gavimo patvirtinimas";
   const left = secondsLeft();
   timer.dataset.expired = String(!left);
   timer.textContent = left
@@ -115,7 +115,12 @@ setInterval(() => {
 
 function availableActions() {
   if (!order || !account) return [];
-  if (order.deadline && !secondsLeft()) return [["expire", "Priskirti grąžinimą pirkėjui"]];
+  if (order.deadline && !secondsLeft()) {
+    if (order.state === 3) {
+      return account === order.seller ? [["claimPayment", "Priskirti išmoką pardavėjui"]] : [];
+    }
+    return [["expire", "Priskirti grąžinimą pirkėjui"]];
+  }
   const actions = [];
   if (order.state === 0 && account !== order.seller) actions.push(["order", "Pirkti"]);
   if (order.state === 1 && account === order.seller) actions.push(["confirm", "Patvirtinti ir paskirti kurjerį"]);
@@ -177,7 +182,8 @@ function render() {
   const actions = availableActions();
   const waiting = [
     "Laukiama pirkėjo.", "Laukiama pardavėjo patvirtinimo.",
-    "Laukiama, kol kurjeris pažymės pristatymą.", "Laukiama pirkėjo gavimo patvirtinimo.",
+    "Laukiama, kol kurjeris pažymės pristatymą.", order.deadline && !secondsLeft()
+      ? "Pardavėjas gali priskirti sau išmoką." : "Laukiama pirkėjo gavimo patvirtinimo.",
     order.payoutPending ? "Pardavėjas gali atsiimti įmoką." : "Pardavėjas gali vėl paskelbti prekę.",
     order.payoutPending ? "Laukiama, kol pirkėjas atsiims įmoką." : "Įmoka grąžinta. Pardavėjas gali vėl paskelbti prekę."
   ];
@@ -187,6 +193,7 @@ function render() {
     cancel: "Pardavėjas dar nepatvirtino užsakymo. Iki tol galite jį atšaukti.",
     markDelivered: "Pažymėkite pristatymą, kad pirkėjas galėtų patvirtinti gavimą.",
     accept: "Patvirtinkite gavimą, kad pardavėjas galėtų atsiimti įmoką.",
+    claimPayment: "Pirkėjo terminas pasibaigė. Patvirtinkite operaciją, tada atsiimkite lėšas.",
     expire: "Patvirtinus operaciją, tik pirkėjas galės atsiimti įmoką.",
     relist: "Prekė vėl bus parduodama už tą pačią kainą.",
     withdraw: `Galite atsiimti ${formatAmount(order.credit)}.`
@@ -269,7 +276,7 @@ async function refresh(showLoading = false) {
     saveSelection();
     get("contract-address").value = contract;
     get("settings").open = false;
-    message("connection-status", supportsDeadlines ? "" : "Ankstesnė sutartis be terminų. Naujai versijai paleiskite node src/delivery.mjs deploy.");
+    message("connection-status", code.toLowerCase().includes(selector.claimPayment) ? "" : "Ankstesnė sutartis be gavimo termino. Naujai versijai paleiskite node src/delivery.mjs deploy.");
     render();
   } catch (error) {
     if (current !== revision || reading !== readId) return;

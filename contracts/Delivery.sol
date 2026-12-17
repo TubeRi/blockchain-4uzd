@@ -13,6 +13,7 @@ contract Delivery {
     uint256 public escrow;
     uint256 public deadline;
     uint256 public constant CONFIRMATION_WINDOW = 60 seconds;
+    uint256 public constant RECEIPT_WINDOW = 60 seconds;
     uint256 public constant DELIVERY_WINDOW = 120 seconds;
     mapping(address => uint256) public credit;
 
@@ -66,13 +67,25 @@ contract Delivery {
     function markDelivered() external inState(State.Confirmed) {
         if (msg.sender != courier) revert Unauthorized();
         if (block.timestamp >= deadline) revert WrongState();
-        deadline = 0;
+        deadline = block.timestamp + RECEIPT_WINDOW;
         state = State.Delivered;
         emit Delivered();
     }
 
     function accept() external inState(State.Delivered) {
         if (msg.sender != buyer) revert Unauthorized();
+        if (block.timestamp >= deadline) revert WrongState();
+        completeOrder();
+    }
+
+    function claimPayment() external inState(State.Delivered) {
+        if (msg.sender != seller) revert Unauthorized();
+        if (block.timestamp < deadline) revert WrongState();
+        completeOrder();
+    }
+
+    function completeOrder() private {
+        deadline = 0;
         state = State.Completed;
         uint256 amount = escrow;
         escrow = 0;

@@ -107,4 +107,27 @@ export async function testDeadlines(client, rpc) {
     assert.equal(await client.read("courier()"), 0n);
     await expectSnapshot(client, "0 0 0 0 0");
   }
+
+  assert.equal(await client.order(Buyer), true);
+  assert.equal(await client.confirm(Seller, Courier), true);
+  assert.equal(await client.markDelivered(Courier), true);
+  const cutoff = Number(await client.read("deadline()"));
+  const delivered = await rpc("eth_getBlockByNumber", ["latest", false]);
+  assert.equal(cutoff - Number(delivered.timestamp), 60);
+  await rpc("evm_setNextBlockTimestamp", [cutoff - 1]);
+  assert.equal(await client.send(Seller, "claimPayment()"), false);
+  await rpc("evm_setNextBlockTimestamp", [cutoff]);
+  assert.equal(await client.accept(Buyer), false);
+  assert.equal(await client.send(Buyer, "expire()"), false);
+  assert.equal(await client.send(Outsider, "claimPayment()"), false);
+  await expectSnapshot(client, "3 " + client.price + " 0 0 " + client.price);
+  assert.equal(await client.send(Seller, "claimPayment()"), true);
+  assert.equal(await client.read("deadline()"), 0n);
+  assert.equal(await client.send(Seller, "claimPayment()"), false);
+  await expectSnapshot(client, "4 0 " + client.price + " 0 " + client.price);
+  assert.equal(await client.relist(Seller), false);
+  assert.equal(await client.withdraw(Seller), true);
+  assert.equal(await client.withdraw(Seller), false);
+  assert.equal(await client.relist(Seller), true);
+  await expectSnapshot(client, "0 0 0 0 0");
 }
