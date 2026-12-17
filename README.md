@@ -10,6 +10,8 @@ Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Dieg
 | v0.2 | DApp su „MetaMask“, išplėsti integraciniai testai ir paleidimo instrukcijos | Įgyvendinta |
 | v0.3 | DI peržiūra, išmokos įvykių tvarka ir piniginės konteksto patikra | Įgyvendinta |
 
+Istorinės versijos pagal „Git“ įrašus – [v0.1](https://github.com/TubeRi/blockchain-4uzd/commit/6642afe), [v0.2](https://github.com/TubeRi/blockchain-4uzd/commit/4617af4) ir [v0.3](https://github.com/TubeRi/blockchain-4uzd/commit/cc88c55). Toliau pateiktos komandos skirtos dabartinei „JavaScript“ versijai.
+
 ## Etapai
 
 - **v0.1.** Aprašytas pirkimo ir pristatymo procesas, sukurta sekų diagrama ir „Solidity“ sutartis. Vietiniame „Anvil“ tinkle patikrintas diegimas ir pagrindiniai scenarijai integraciniais testais.
@@ -22,6 +24,9 @@ Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Dieg
 - **Sutarties įkėlimo patikros.** Klaidingas arba nulinis sutarties adresas pažymimas įvesties lauke. Bandant įkelti sutartį be „MetaMask“, rodomas pranešimas. Tikrinamas iš sutarties gautų dalyvių adresų formatas.
 - **Rankinis bandymas vietiniame tinkle.** Su trimis „MetaMask“ paskyromis atliktas visas scenarijus „Anvil“ tinkle (ID `1337`). Pirkėjas sumokėjo 1 testinį ETH, pardavėjas patvirtino užsakymą ir paskyrė kurjerį, kurjeris pažymėjo pristatymą, pirkėjas patvirtino gavimą, o pardavėjas atsiėmė įmoką. Galutinė būsena buvo **Užbaigta**, o pardavėjo atsiimama suma tapo **0 ETH**.
 - **Užstrigusios operacijos diagnostika.** Palyginus „Anvil“ laukiamą operacijos numerį su „MetaMask“ išsiųstos operacijos numeriu (`nonce`), aptiktas eilės tarpas. Išvalius vietinio tinklo operacijų istoriją „MetaMask“ ir pateikus pirkimą iš naujo, operacija buvo patvirtinta.
+
+- **Automatinis sutarties įkėlimas.** Diegimo komanda paruošia DApp nustatymus. Perjungus paskyrą atnaujinamas vaidmuo ir galimi veiksmai. Pardavėjui automatiškai pasiūlomas vietinio kurjerio adresas.
+- **Sąsaja skirtingiems ekranams.** Kompiuteryje užsakymo eiga rodoma horizontaliai, telefone – vertikaliai. Aktyvus dalyvis pažymimas žodžiu „Jūs“, o jo veiksmas rodomas virš adresų sąrašo.
 
 ## Problema
 
@@ -44,8 +49,8 @@ Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiunt�
 | `Ordered` | Pirkėjas sumokėjo, o įmoka laikoma sutartyje. |
 | `Confirmed` | Pardavėjas patvirtino užsakymą ir paskyrė kurjerį. |
 | `Delivered` | Kurjeris pažymėjo pristatymą. Sutartis laukia pirkėjo patvirtinimo. |
-| `Completed` | Galutinė būsena. Pirkėjas patvirtino gavimą ir įmoką gali atsiimti pardavėjas. |
-| `Cancelled` | Galutinė būsena. Pirkėjas atšaukė užsakymą ir gali atsiimti įmoką. |
+| `Completed` | Pardavėjas gali atsiimti įmoką ir vėl paskelbti prekę. |
+| `Cancelled` | Pirkėjui atsiėmus įmoką, pardavėjas gali vėl paskelbti prekę. |
 
 ## Pagrindiniai veiksmai
 
@@ -57,6 +62,8 @@ Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiunt�
 | Pažymėti pristatymą | `markDelivered()` | Kurjeris | `Confirmed` → `Delivered` |
 | Patvirtinti gavimą | `accept()` | Pirkėjas | `Delivered` → `Completed` |
 | Atšaukti užsakymą | `cancel()` | Pirkėjas | `Ordered` → `Cancelled` |
+| Paskelbti iš naujo | `relist()` | Pardavėjas po išmokos | `Cancelled` arba `Completed` → `Listed` |
+| Priskirti grąžinimą pirkėjui | `expire()` | Bet kas pasibaigus terminui | `Ordered` arba `Confirmed` → `Cancelled` |
 | Atsiimti priskirtas lėšas | `withdraw()` | Lėšų gavėjas | Būsena nesikeičia |
 
 ## Proceso taisyklės
@@ -74,34 +81,73 @@ Kaina ir įmoka apskaitomos sveikaisiais wei. Sutartis tikrina būseną, veiksm�
 
 Viešai prieinami prekės pavadinimas, kaina, dalyvių adresai, būsena, užlaikyta įmoka ir gavėjams priskirtos sumos. Sutartis registruoja `Listed`, `Ordered`, `Confirmed`, `Delivered`, `Completed`, `Cancelled` ir `Withdrawn` įvykius.
 
+## Terminai ir pakartotinis pardavimas
+
+- Nuo pirkimo pardavėjas turi **60 sekundžių** patvirtinti užsakymą. Iki patvirtinimo pirkėjas gali pats atšaukti užsakymą.
+- Nuo patvirtinimo kurjeris turi **120 sekundžių** pažymėti pristatymą. Tuomet laikmatis sustoja.
+- Pasiekus terminą sutartis atmeta pavėluotą veiksmą. Bet kas gali spausti **Priskirti grąžinimą pirkėjui**. Sutartis pati operacijos nesiunčia. Tik pirkėjas gali atsiimti grąžinamą įmoką.
+- Po sėkmingo pardavimo lėšas atsiima pardavėjas. Abiem atvejais gavėjui paspaudus **Atsiimti lėšas** ir patvirtinus išmoką pardavėjas gali spausti **Paskelbti iš naujo**. Sutartis išvalo pirkėjo bei kurjerio adresus ir išlaiko prekę, kainą bei įvykių istoriją.
+
+Laikmatis remiasi įrenginio laikrodžiu, o sutartis tikrina bloko laiką. Demonstracinius intervalus keiskite Delivery.sol konstantose prieš diegimą.
+
+### Terminų testai atskirame tinkle
+
+Atskirame terminale paleiskite **anvil --port 18557**. Naujame „PowerShell“ terminale vykdykite šias komandas ir po testų jį uždarykite. Tik šiame prievade testai perkelia bandomojo tinklo laiką.
+
+    $env:DELIVERY_RPC_URL = "http://127.0.0.1:18557"
+    node src/delivery.mjs test
+
+Tikrinama, kad likus sekundei grąžinimas negalimas, suėjus terminui atmetamas pavėluotas veiksmas, įmoka grąžinama tik kartą ir prekę galima paskelbti iš naujo.
+
 ## Modelio ribos
 
-Vienas sutarties egzempliorius skirtas vienai prekei ir vienam užsakymui.
+Vienu metu galimas vienas užsakymas. Sutartis negali patikrinti fizinio pristatymo. Kurjeriui pažymėjus pristatymą, pirkėjo patvirtinimui termino nėra. Jei pirkėjas nepatvirtina gavimo, įmoka lieka sutartyje. Ginčų sprendimas nenumatytas.
 
-Sutartis remiasi kurjerio ir pirkėjo patvirtinimais. Jei pardavėjas nepatvirtina užsakymo, pirkėjas gali jį atšaukti. Po patvirtinimo, kurjeriui arba pirkėjui neatlikus savo veiksmo, įmoka lieka sutartyje. Šiame etape terminų ir ginčų sprendimo nėra.
+## Sekų diagrama
+
+![Pirkimas, pristatymas, atšaukimas ir išmokėjimas](docs/sequence.svg)
 
 ## Paleidimas
 
 Reikia „Node.js“ 22 arba naujesnės versijos, [„Foundry“](https://getfoundry.sh/introduction/installation/) ir „MetaMask“ naršyklės plėtinio.
 
-**1. Paleiskite vietinį tinklą ir palikite terminalą atidarytą.**
+**1. Projekto aplanke paleiskite vietinį tinklą ir palikite terminalą atidarytą.**
 
 ```powershell
-& "$env:USERPROFILE\.foundry\bin\anvil.exe" --host 127.0.0.1 --port 8545 --chain-id 1337 --accounts 4
+$env:Path = "$env:USERPROFILE\.foundry\bin;$env:Path"
+node src/delivery.mjs network
 ```
 
-**2. Kitame „PowerShell“ terminale, projekto aplanke, įdiekite sutartį ir paleiskite DApp.**
+„Anvil“ kas 5 sekundes ir išjungiant su **Ctrl+C** įrašo būseną į `.anvil/state.json`. Kitą kartą ta pati komanda atkuria sutartis, likučius ir patvirtintų operacijų numerius. Šis failas saugomas tik vietiniame kompiuteryje. Prieš uždarydami terminalą palaukite, kol procesas baigs darbą.
+
+**Pereinant nuo ankstesnio paleidimo būdo.** Jei dar veikia senas „Anvil“ be automatinio saugojimo, kitame terminale vieną kartą paleiskite `node src/delivery.mjs save` po paskutinės patvirtintos operacijos. Ši komanda pakeičia vietinę kopiją dabartine tinklo būsena. Sustabdykite seną procesą su **Ctrl+C** ir paleiskite `network`. Išsaugoma patvirtinta būsena. „MetaMask“ laukiančių operacijų istoriją valdo pati piniginė.
+
+**2. Kitame „PowerShell“ terminale atidarykite projekto aplanką.**
+
+Pirmą kartą, atnaujinę sutarties kodą arba norėdami sukurti atskirą sutartį paleiskite šias komandas.
 
 ```powershell
 $env:Path = "$env:USERPROFILE\.foundry\bin;$env:Path"
 node src/delivery.mjs deploy
-node src/delivery.mjs test
+```
+
+Jeigu tęsiate išsaugotą užsakymą, praleiskite diegimą. Abiem atvejais paleiskite DApp serverį.
+
+```powershell
 node src/delivery.mjs serve
 ```
 
 **3. Atidarykite [DApp](http://127.0.0.1:8080) ir prisijunkite su „MetaMask“.**
 
-Pasirinkite **Perjungti į vietinį tinklą** ir patvirtinkite perjungimą piniginėje. Jei tinklą pridedate ranka, naudokite RPC `http://127.0.0.1:8545`, grandinės ID `1337` ir valiutą ETH. Įklijuokite diegimo komandos išvestą `Contract` adresą ir spauskite **Įkelti sutartį**.
+Pasirinkite **Vietinis Anvil** ir patvirtinkite tinklo perjungimą, jei piniginė jo paprašys. Vietinio tinklo RPC yra `http://127.0.0.1:8545`, ID `1337`, valiuta ETH. Užsakymas atsidaro automatiškai.
+
+Komanda `deploy` įrašo adresą, grandinės ID, ABI (sutarties funkcijų aprašą), funkcijų selektorius ir viešą kurjerio adresą į `web/contract.json`. Puslapis perskaito šį failą ir pagal ABI susieja funkcijų pavadinimus su „Forge“ sugeneruotais selektoriais. Užsakymo duomenys skaitomi iš grandinės. Komanda `test` naudoja atskirus sutarties egzempliorius ir išsaugo demonstracijos nustatymus.
+
+**Demonstracija.** Prijunkite tris „Anvil“ paskyras prie tos pačios svetainės. Pirkėjas (#1) paspaudžia **Pirkti**. Pirmą užklausą atmeskite piniginėje ir parodykite, kad būsena tebėra **Paskelbta**. Pakartokite pirkimą ir patvirtinkite. Pardavėjas (#0) patikrina pasiūlytą kurjerį (#2) ir patvirtina užsakymą. Kurjeris pažymi pristatymą, pirkėjas patvirtina gavimą, pardavėjas atsiima 1 testinį ETH. Po kiekvieno žingsnio sulaukite patvirtinimo ir perjunkite paskyrą „MetaMask“. Jei reikia, suteikite jai prieigą per **Connect**.
+
+**Atskira nauja sutartis.** Palikite „Anvil“ ir serverį veikti. Kitame terminale paleiskite `node src/delivery.mjs deploy` ir atnaujinkite pagrindinį DApp puslapį. Per **Sutarties nustatymus** galima atverti kitą sutartį ir grįžti prie naujausios. Rankiniu būdu pasirinkta sutartis įsimenama puslapio nuorodoje.
+
+**Jeigu operacija laukia.** Patikrinkite operacijos ID „MetaMask“ ir paspauskite **Atnaujinti duomenis**. Jei operacija laukia dėl numerių tarpo, DApp rodo, kokio numerio laukia „Anvil“ ir koks numeris suteiktas operacijai. Patikrinkite, ar yra ankstesnių nepatvirtintų operacijų. Jei piniginės operacijos numeris didesnis už `cast nonce <paskyros_adresas> --rpc-url http://127.0.0.1:8545` rezultatą, patikrinkite laukiančias operacijas. Mūsų bandyme vietinio tinklo numerių neatitikimą išsprendė „MetaMask“ **Settings → Developer tools → Delete activity and nonce data**. Ši komanda ištrina pasirinkto tinklo vietinę operacijų istoriją. Prieš ją naudodami patikrinkite, ar pasirinktas **Vietinis Anvil**.
 
 ### Testinės paskyros prijungimas
 
@@ -122,17 +168,17 @@ Puslapis iš sutarties skaito prekės pavadinimą, kainą, užsakymo būseną, d
 | Pirkėjas atšaukia dar nepatvirtintą užsakymą | `cancel()` |
 | Pardavėjas atsiima išmoką arba pirkėjas atsiima grąžintą įmoką | `withdraw()` |
 
-Norėdami išbandyti atšaukimą po sėkmingo pristatymo, įdiekite naują sutartį ir įkelkite naują adresą. Norėdami patikrinti „MetaMask“ atmetimą, pasirinkite **Pirkti** ir atmeskite operaciją piniginėje. Sąsaja turi parodyti pranešimą, o būsena turi likti **Paskelbta**. Pakeitę paskyrą patikrinkite, ar mygtukai atitinka jos teises.
+Atšaukimo scenarijui pradėkite naują užsakymą. Po pirkimo, prieš pardavėjo patvirtinimą, pirkėjas pasirenka **Atšaukti užsakymą** ir **Atsiimti lėšas**.
 
 ### DApp sąsaja
 
-- **Prisijungimas.** Rodoma piniginės būsena, aktyvios paskyros adresas ir tinklas. Viršuje esantis mygtukas prijungia „MetaMask“ arba atšaukia svetainės prieigą prie piniginės. Sutartis įkeliama pasirinkus tinklą ir įvedus diegimo metu gautą adresą.
+- **Prisijungimas.** Matoma aktyvi paskyra, piniginės būsena ir tinklas. Sutartis įkeliama automatiškai. Mygtukas viršuje leidžia prisijungti arba atsijungti.
 - **Užsakymo kortelė.** Rodomas prekės pavadinimas, eigos juosta, kaina, sutartyje laikoma įmoka ir aktyvios paskyros atsiimama suma. Dalyvių skiltyje matyti pardavėjo, pirkėjo bei kurjerio adresai ir aktyvios paskyros vaidmuo.
 - **Kitas veiksmas.** Sąsaja rodo veiksmus pagal vaidmenį ir užsakymo būseną. Pardavėjui tvirtinant užsakymą atsiranda atskiras kurjerio adreso laukas. Operacija patvirtinama „MetaMask“, o po jos DApp parodo rezultatą ir atnaujina užsakymo duomenis.
 
 ### Mokėjimo eiga ir ekrano nuotraukos
 
-Nuotraukose parodytos demonstracinės DApp būsenos. Lentelėje aprašytas visas 1 testinio ETH scenarijus, rankiniu būdu išbandytas vietiniame „Anvil“ tinkle su „MetaMask“.
+Ekrano nuotraukose rodoma dabartinė DApp su vietinio „Anvil“ bandymo duomenimis. Naršyklėje atkurti sutarties atsakymai ir imituotas piniginės ryšys.
 
 | Veiksmas | Ką parodo DApp | Kas vyksta su įmoka |
 | --- | --- | --- |
@@ -150,6 +196,31 @@ Nuotraukose parodytos demonstracinės DApp būsenos. Lentelėje aprašytas visas
 **Po pristatymo.** Įmoka tebelaikoma sutartyje, kol pirkėjas patvirtins gavimą.
 
 ![Pristatytas užsakymas ir gavimo patvirtinimo mygtukas](docs/screenshots/pristatyta.png)
+
+**Pardavėjas ir kurjeris.** Pirmoje nuotraukoje matomas užpildytas kurjerio laukas. Antroje – kurjerio veiksmas siaurame ekrane.
+
+![Pardavėjo patvirtinimo forma](docs/screenshots/uzsakyta.png)
+
+<img src="docs/screenshots/mobile.png" width="300" alt="Kurjerio veiksmas 390 pikselių pločio ekrane">
+
+**Išmokėjimas.** Pirkėjui patvirtinus gavimą, pardavėjas gali atsiimti 1 ETH. Po pervedimo atsiimama suma lygi nuliui.
+
+![Pardavėjo atsiimama suma](docs/screenshots/ismoka.png)
+![Užbaigtas užsakymas po išmokėjimo](docs/screenshots/baigta.png)
+
+### Operacijų sąnaudos
+
+Iš naujo paleistame „Anvil“ tinkle, įdiegus sutartį ir atlikus demonstracijos veiksmus, iš operacijų kvitų gauti šie rezultatai. Mokestis wei vienetais yra `gasUsed × effectiveGasPrice`. Jis priklauso nuo bloko ir dujų kainos.
+
+| Veiksmas | Panaudota dujų (gas) | Mokestis (wei) |
+| --- | ---: | ---: |
+| Pirkimas | 91 848 | 173 097 577 443 432 |
+| Kurjerio paskyrimas | 31 073 | 55 145 565 414 723 |
+| Pristatymas | 27 601 | 46 316 462 511 900 |
+| Gavimo patvirtinimas | 52 824 | 84 173 399 853 000 |
+| Išmokėjimas | 30 370 | 46 148 627 539 070 |
+
+Pirkimas sunaudojo daugiausia dujų, nes sutartis įrašo pirkėjo adresą, įmoką ir naują būseną. Pakartoję veiksmą, kvitą peržiūrėkite su `cast receipt <operacijos_ID> --rpc-url http://127.0.0.1:8545`.
 
 ## Testai
 
@@ -209,3 +280,7 @@ node src/delivery.mjs test
 Rengiant v0.2 „Codex“ padėjo įgyvendinti DApp, išplėsti integracinius testus ir atnaujinti paleidimo instrukcijas. Operacijų patvirtinimas naršyklėje pagrįstas [„MetaMask“ JSON-RPC dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/).
 
 Kuriant v0.1 naudotas codex. Padėjo suprasti, kaip atlikti užduotį, parengti pradinį kodą, atlikti testus bei dokumentaciją.
+
+## Šaltiniai ir indėlis
+
+Verslo taisyklės paremtos Vilniaus universiteto ketvirtosios praktinės užduoties aprašu. Vietinio tinklo ir diegimo įrankiai aprašyti [Foundry dokumentacijoje](https://getfoundry.sh/). Automatinio sutarties nustatymų perdavimo idėja perimta iš [dziugasvas projekto](https://github.com/dziugasvas/blockchain-tech-4) ir pritaikyta „Forge“ bei „Node.js“. Su „Codex“ pagalba parengtas kodas ir patikros. Vietinį scenarijų su trimis „MetaMask“ paskyromis atlikau rankiniu būdu.

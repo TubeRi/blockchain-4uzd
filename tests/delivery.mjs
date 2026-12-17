@@ -34,9 +34,15 @@ async function purchaseAndDeliver(client) {
   assert.equal(await client.accept(Buyer), false, "Buyer accepts twice");
   await expectSnapshot(client, "4 0 " + client.price + " 0 " + client.price);
   assert.equal(await client.withdraw(Outsider), false, "Outsider withdraws");
+  assert.equal(await client.relist(Seller), false, "Wait for seller payout");
   assert.equal(await client.withdraw(Seller), true, "Seller withdraws");
   assert.equal(await client.withdraw(Seller), false, "Seller withdraws twice");
   await expectSnapshot(client, "4 0 0 0 0");
+  assert.equal(await client.relist(Buyer), false);
+  assert.equal(await client.relist(Seller), true);
+  assert.equal(await client.read("courier()"), 0n);
+  assert.equal(await client.read("buyer()"), 0n);
+  assert.equal(await client.order(Outsider), true);
 }
 
 async function cancelAndRefund(client) {
@@ -50,12 +56,55 @@ async function cancelAndRefund(client) {
   await expectSnapshot(client, "5 0 0 " + client.price + " " + client.price);
   assert.equal(await client.confirm(Seller, Courier), false, "Seller confirms cancelled order");
   assert.equal(await client.withdraw(Seller), false, "Seller withdraws refund");
+  assert.equal(await client.relist(Seller), false, "Refund must be withdrawn first");
+  await expectSnapshot(client, "5 0 0 " + client.price + " " + client.price);
   assert.equal(await client.withdraw(Buyer), true, "Buyer withdraws refund");
   assert.equal(await client.withdraw(Buyer), false, "Buyer withdraws twice");
   await expectSnapshot(client, "5 0 0 0 0");
+  assert.equal(await client.relist(Buyer), false, "Only seller can relist");
+  assert.equal(await client.relist(Seller), true);
+  assert.equal(await client.relist(Seller), false);
+  assert.equal(await client.read("buyer()"), 0n);
+  await expectSnapshot(client, "0 0 0 0 0");
+  assert.equal(await client.order(Outsider), true, "Another buyer orders same listing");
+  assert.equal(await client.cancel(Buyer), false, "Previous buyer cannot cancel");
+  assert.equal(await client.withdraw(Buyer), false, "No repeat refund");
+  assert.equal(await client.cancel(Outsider), true);
+  assert.equal(await client.withdraw(Outsider), true);
+  assert.equal(await client.relist(Seller), true);
+  assert.equal(await client.order(Buyer), true, "Original buyer can return");
+  await expectSnapshot(client, "1 " + client.price + " 0 0 " + client.price);
 }
 
 export async function runTests(client) {
   await purchaseAndDeliver(client);
   await cancelAndRefund(client);
+}
+
+export async function testDeadlines(client, rpc) {
+  await client.deploy();
+  for (const stage of ["confirmation", "delivery"]) {
+    assert.equal(await client.order(Buyer), true);
+    if (stage === "delivery") assert.equal(await client.confirm(Seller, Courier), true);
+    const deadline = Number(await client.read("deadline()"));
+    const block = await rpc("eth_getBlockByNumber", ["latest", false]);
+    assert.equal(deadline - Number(block.timestamp), stage === "confirmation" ? 60 : 120);
+    await rpc("evm_setNextBlockTimestamp", [deadline - 1]);
+    assert.equal(await client.send(Outsider, "expire()"), false, "Too early");
+    await rpc("evm_setNextBlockTimestamp", [deadline]);
+    const late = stage === "confirmation"
+      ? await client.confirm(Seller, Courier) : await client.markDelivered(Courier);
+    assert.equal(late, false, "Deadline is exclusive");
+    assert.equal(await client.send(Outsider, "expire()"), true);
+    assert.equal(await client.send(Outsider, "expire()"), false);
+    await expectSnapshot(client, "5 0 0 " + client.price + " " + client.price);
+    assert.equal(await client.read("deadline()"), 0n);
+    assert.equal(await client.relist(Seller), false);
+    assert.equal(await client.withdraw(Outsider), false);
+    assert.equal(await client.withdraw(Buyer), true);
+    assert.equal(await client.withdraw(Buyer), false);
+    assert.equal(await client.relist(Seller), true);
+    assert.equal(await client.read("courier()"), 0n);
+    await expectSnapshot(client, "0 0 0 0 0");
+  }
 }

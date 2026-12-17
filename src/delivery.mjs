@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
 import { setTimeout as delay } from "node:timers/promises";
-import { runTests } from "../tests/delivery.mjs";
+import { runTests, testDeadlines } from "../tests/delivery.mjs";
 import { runWithdrawalTests } from "../tests/withdrawal.mjs";
 import { serve } from "./web.mjs";
 
@@ -41,6 +42,7 @@ class Client {
     ]);
     this.contract = deployment.address;
     this.selectors = deployment.selectors;
+    return deployment;
   }
 
   async deployContract(target, args = []) {
@@ -49,11 +51,12 @@ class Client {
       "--broadcast", "--unlocked", "--from", this.accounts[0], "--json",
       ...(args.length ? ["--constructor-args", ...args] : [])
     ], { cwd: projectRoot, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
-    const { deployedTo } = JSON.parse(output);
+    const { deployedTo, transactionHash } = JSON.parse(output);
     if (!/^0x[0-9a-f]{40}$/i.test(deployedTo)) throw new Error("Missing deployment address");
     const [source, name] = target.split(":");
     const artifact = await readFile(new URL("../out/" + source.split("/").at(-1) + "/" + name + ".json", import.meta.url), "utf8");
-    return { address: deployedTo.toLowerCase(), selectors: JSON.parse(artifact).methodIdentifiers };
+    const { abi, methodIdentifiers } = JSON.parse(artifact);
+    return { address: deployedTo.toLowerCase(), transactionHash, abi, selectors: methodIdentifiers };
   }
 
   calldata(signature, address = "", selectors = this.selectors) {
@@ -108,14 +111,51 @@ class Client {
   markDelivered(role) { return this.send(role, "markDelivered()"); }
   accept(role) { return this.send(role, "accept()"); }
   cancel(role) { return this.send(role, "cancel()"); }
+  relist(role) { return this.send(role, "relist()"); }
   withdraw(role) { return this.send(role, "withdraw()"); }
+}
+
+// One-time migration from an Anvil session started without --state.
+async function saveNetwork() {
+  if (rpcUrl !== "http://127.0.0.1:8545" || await rpc("eth_chainId") !== "0x539") {
+    throw new Error("Save requires local Anvil on port 8545, chain ID 1337.");
+  }
+  const dump = await rpc("anvil_dumpState");
+  const bytes = Buffer.from(dump.slice(2), "hex");
+  const json = bytes[0] === 0x1f ? gunzipSync(bytes) : bytes;
+  const state = JSON.parse(json);
+  if (!state.accounts || !state.block) throw new Error("Invalid Anvil snapshot");
+  await mkdir(new URL(".anvil/", projectRoot), { recursive: true });
+  const temporary = new URL(`.anvil/snapshot-${process.pid}.tmp`, projectRoot);
+  await writeFile(temporary, json);
+  await rename(temporary, new URL(".anvil/state.json", projectRoot));
+  console.log("Saved local Anvil state at block", BigInt(state.block.number).toString());
+}
+
+async function startNetwork() {
+  await mkdir(new URL(".anvil/", projectRoot), { recursive: true });
+  const child = spawn("anvil", [
+    "--host", "127.0.0.1", "--port", "8545", "--chain-id", "1337", "--accounts", "4",
+    "--state", ".anvil/state.json", "--state-interval", "5"
+  ], { cwd: projectRoot, stdio: "inherit" });
+  // Ctrl+C reaches both processes. Give Anvil time to finish its final save.
+  process.on("SIGINT", () => {});
+  await new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.once("exit", code => {
+      process.exitCode = code ?? 0;
+      resolve();
+    });
+  });
 }
 
 async function main() {
   const [mode] = process.argv.slice(2);
-  if (process.argv.length !== 3 || !["deploy", "test", "serve"].includes(mode)) {
-    throw new Error("Usage: node src/delivery.mjs deploy|test|serve");
+  if (process.argv.length !== 3 || !["network", "save", "deploy", "test", "serve"].includes(mode)) {
+    throw new Error("Usage: node src/delivery.mjs network|save|deploy|test|serve");
   }
+  if (mode === "network") return startNetwork();
+  if (mode === "save") return saveNetwork();
   if (mode === "serve") {
     await serve();
     return;
@@ -127,16 +167,31 @@ async function main() {
   if (mode === "test") {
     await runTests(client);
     await runWithdrawalTests(client, rpc);
-    console.log("Passed purchase, delivery, cancellation, refund, access and withdrawal regression checks");
+    // Time travel only on the dedicated test node, never on the demo chain.
+    if (rpcUrl === "http://127.0.0.1:18557") {
+      await testDeadlines(client, rpc);
+      console.log("Passed confirmation and delivery deadline checks");
+    } else {
+      console.log("Skipped time travel. See README for isolated deadline tests.");
+    }
+    console.log("Passed purchase, delivery, cancellation, refund, relisting, access and withdrawal regression checks");
     return;
   }
 
-  await client.deploy();
+  const chainId = await rpc("eth_chainId");
+  const deployment = await client.deploy();
   const [seller, buyer, courier, outsider] = accounts;
+  const config = new URL("web/contract.json", projectRoot);
+  const temporary = new URL(`web/contract.${process.pid}.tmp`, projectRoot);
+  await writeFile(temporary, JSON.stringify({
+    ...deployment, chainId, demoCourier: courier
+  }, null, 2) + "\n");
+  await rename(temporary, config);
   console.log([
     "Product: " + client.product, "Price (wei): " + client.price,
     "Contract: " + client.contract, "Seller: " + seller, "Buyer: " + buyer,
-    "Courier: " + courier, "Outsider: " + outsider
+    "Courier: " + courier, "Outsider: " + outsider,
+    "DApp configuration saved to web/contract.json"
   ].join("\n"));
 }
 

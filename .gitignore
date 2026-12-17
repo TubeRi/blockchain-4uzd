@@ -2,3 +2,6 @@ out/
 cache/
 delivery
 delivery.exe
+web/contract.json
+web/contract.*.tmp
+.anvil/

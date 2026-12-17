@@ -11,6 +11,9 @@ contract Delivery {
     address public courier;
     State public state;
     uint256 public escrow;
+    uint256 public deadline;
+    uint256 public constant CONFIRMATION_WINDOW = 60 seconds;
+    uint256 public constant DELIVERY_WINDOW = 120 seconds;
     mapping(address => uint256) public credit;
 
     error Unauthorized();
@@ -45,6 +48,7 @@ contract Delivery {
         if (msg.value != price) revert InvalidInput();
         buyer = msg.sender;
         escrow = msg.value;
+        deadline = block.timestamp + CONFIRMATION_WINDOW;
         state = State.Ordered;
         emit Ordered(buyer, msg.value);
     }
@@ -52,6 +56,8 @@ contract Delivery {
     function confirm(address courier_) external inState(State.Ordered) {
         if (msg.sender != seller) revert Unauthorized();
         if (courier_ == address(0) || courier_ == seller || courier_ == buyer) revert InvalidInput();
+        if (block.timestamp >= deadline) revert WrongState();
+        deadline = block.timestamp + DELIVERY_WINDOW;
         courier = courier_;
         state = State.Confirmed;
         emit Confirmed(courier_);
@@ -59,6 +65,8 @@ contract Delivery {
 
     function markDelivered() external inState(State.Confirmed) {
         if (msg.sender != courier) revert Unauthorized();
+        if (block.timestamp >= deadline) revert WrongState();
+        deadline = 0;
         state = State.Delivered;
         emit Delivered();
     }
@@ -74,11 +82,33 @@ contract Delivery {
 
     function cancel() external inState(State.Ordered) {
         if (msg.sender != buyer) revert Unauthorized();
+        refundBuyer();
+    }
+
+    // Anyone can close an overdue order. Only the buyer gets the credit.
+    function expire() external {
+        if (state != State.Ordered && state != State.Confirmed) revert WrongState();
+        if (block.timestamp < deadline) revert WrongState();
+        refundBuyer();
+    }
+
+    function refundBuyer() private {
+        deadline = 0;
         state = State.Cancelled;
         uint256 amount = escrow;
         escrow = 0;
         credit[buyer] = amount;
         emit Cancelled(buyer, amount);
+    }
+
+    function relist() external {
+        if (msg.sender != seller) revert Unauthorized();
+        if (state != State.Completed && state != State.Cancelled) revert WrongState();
+        if (credit[buyer] != 0 || credit[seller] != 0) revert WrongState();
+        courier = address(0);
+        buyer = address(0);
+        state = State.Listed;
+        emit Listed(product, price);
     }
 
     function withdraw() external {
