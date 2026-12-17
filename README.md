@@ -88,7 +88,7 @@ Viešai prieinami prekės pavadinimas, kaina, dalyvių adresai, būsena, užlaik
 - Pasiekus terminą sutartis atmeta pavėluotą veiksmą. Bet kas gali spausti **Priskirti grąžinimą pirkėjui**. Sutartis pati operacijos nesiunčia. Tik pirkėjas gali atsiimti grąžinamą įmoką.
 - Po sėkmingo pardavimo lėšas atsiima pardavėjas. Abiem atvejais gavėjui paspaudus **Atsiimti lėšas** ir patvirtinus išmoką pardavėjas gali spausti **Paskelbti iš naujo**. Sutartis išvalo pirkėjo bei kurjerio adresus ir išlaiko prekę, kainą bei įvykių istoriją.
 
-Laikmatis remiasi įrenginio laikrodžiu, o sutartis tikrina bloko laiką. Demonstracinius intervalus keiskite Delivery.sol konstantose prieš diegimą.
+Laikmatis skaičiuoja likusį laiką pagal tinklo būsimo bloko laiką ir nuo užklausos praėjusias sekundes. Jei būsimo bloko duomenų nėra, naudojamas paskutinis blokas. Atnaujinus duomenis laikmatis sinchronizuojamas iš naujo. Sutartis tikrina operacijos bloko laiką. Demonstracinius intervalus keiskite Delivery.sol konstantose prieš diegimą.
 
 ### Terminų testai atskirame tinkle
 

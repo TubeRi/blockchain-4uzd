@@ -81,9 +81,18 @@ function formatAmount(amount) {
   return (amount / unit).toString() + (fraction ? "," + fraction : "") + " ETH";
 }
 
-// The countdown is an estimate. Solidity checks the mined block's timestamp.
+// Restored Anvil networks can run behind the computer clock. The pending
+// block gives the time Anvil would use for a transaction sent now.
+async function readNetworkTime() {
+  const block = await request("eth_getBlockByNumber", ["pending", false])
+    .catch(() => null);
+  const timestamp = block?.timestamp ?? (await request("eth_getBlockByNumber", ["latest", false])).timestamp;
+  return { timestamp: Number(BigInt(timestamp)), measuredAt: performance.now() };
+}
+
 function secondsLeft() {
-  return Math.max(0, order.deadline - Math.floor(Date.now() / 1000));
+  const elapsed = Math.floor((performance.now() - order.clock.measuredAt) / 1000);
+  return Math.max(0, order.deadline - order.clock.timestamp - elapsed);
 }
 
 function showDeadline() {
@@ -246,12 +255,13 @@ async function refresh(showLoading = false) {
     // Older deployments must still allow withdrawals.
     const supportsDeadlines = code.toLowerCase().includes(selector.deadline);
     const deadline = supportsDeadlines ? Number(BigInt(await call("deadline"))) : 0;
+    const clock = deadline ? await readNetworkTime() : null;
     const recipient = stateNumber === 5 ? readAddress(buyer) : readAddress(seller);
     const payoutPending = [4, 5].includes(stateNumber) &&
       BigInt(await call("credit", word(recipient))) > 0n;
     if (current !== revision || reading !== readId) return;
     order = {
-      deadline, payoutPending, supportsDeadlines,
+      deadline, clock, payoutPending, supportsDeadlines,
       product: decodeText(product), price: BigInt(price), state: stateNumber,
       seller: readAddress(seller), buyer: readAddress(buyer), courier: readAddress(courier),
       escrow: BigInt(escrow), credit: BigInt(credit)
