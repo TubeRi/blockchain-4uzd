@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 305" font-family="Arial,sans-serif" font-size="16" fill="#173931">
+    <title>Viso ciklo sąnaudos dujų vienetais</title>
+    <rect width="740" height="305" fill="#f5faf8"/>
+    <text x="20" y="35" font-weight="bold">Dujų vienetai</text>
+    <rect x="220" y="22" width="14" height="14" fill="#146151"/>
+    <text x="242" y="35">Iki išmokos</text>
+    <rect x="400" y="22" width="14" height="14" fill="#e1a443"/>
+    <text x="422" y="35">Pakartotinis skelbimas</text>
+    <g transform="translate(20 70)">
+      <text y="17">Pirkėjas patvirtina</text>
+      <rect x="200" width="354" height="22" fill="#146151"/>
+      <rect x="554" width="46" height="22" fill="#e1a443"/>
+      <text x="690" y="17" text-anchor="end">301269</text>
+    </g>
+<g transform="translate(20 114)">
+      <text y="17">Pirkėjas atšaukia</text>
+      <rect x="200" width="263" height="22" fill="#146151"/>
+      <rect x="463" width="46" height="22" fill="#e1a443"/>
+      <text x="690" y="17" text-anchor="end">232647</text>
+    </g>
+<g transform="translate(20 158)">
+      <text y="17">Pardavėjas vėluoja</text>
+      <rect x="200" width="263" height="22" fill="#146151"/>
+      <rect x="463" width="46" height="22" fill="#e1a443"/>
+      <text x="690" y="17" text-anchor="end">232525</text>
+    </g>
+<g transform="translate(20 202)">
+      <text y="17">Kurjeris vėluoja</text>
+      <rect x="200" width="311" height="22" fill="#146151"/>
+      <rect x="511" width="46" height="22" fill="#e1a443"/>
+      <text x="690" y="17" text-anchor="end">269092</text>
+    </g>
+<g transform="translate(20 246)">
+      <text y="17">Pirkėjas nepatvirtina</text>
+      <rect x="200" width="351" height="22" fill="#146151"/>
+      <rect x="551" width="46" height="22" fill="#e1a443"/>
+      <text x="690" y="17" text-anchor="end">299202</text>
+    </g>
+  </svg>

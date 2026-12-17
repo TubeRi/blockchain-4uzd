@@ -2,6 +2,8 @@
 
 Prekės pirkimo ir pristatymo išmanioji sutartis parašyta „Solidity“. Diegimas, integraciniai testai ir vietinis DApp serveris paleidžiami su „Node.js“.
 
+[Paleidimas](#paleidimas) · [Sekų diagrama](#sekų-diagrama) · [DApp veikimas](#dapp-veikimas) · [Testai](#testai) · [Sąnaudų analizė](docs/gas-analysis.md)
+
 ## Versijos
 
 | Versija | Apimtis | Būsena |
@@ -18,6 +20,15 @@ Istorinės versijos pagal „Git“ įrašus – [v0.1](https://github.com/TubeR
 - **v0.2.** Pridėta naršyklės DApp su „MetaMask“. Pirkėjas, pardavėjas ir kurjeris galėjo atlikti savo veiksmus per sąsają. Išplėsti integraciniai testai ir papildytos paleidimo instrukcijos.
 - **v0.3.** Po DI peržiūros sutvarkyta išmokos įvykių tvarka ir pridėti regresijos testai. DApp prieš siųsdama operaciją iš naujo patikrina aktyvią „MetaMask“ paskyrą ir tinklą.
 
+### Tolimesni darbai po v0.3
+
+1. **Perėjimas prie „JavaScript“.** Diegimas, vietinis serveris ir integraciniai testai perkelti į „Node.js“. Sutartis liko parašyta „Solidity“.
+2. **Paleidimas ir sąsaja.** Pridėtas automatinis sutarties įkėlimas, paskyrų keitimas, vietinio tinklo būsenos saugojimas ir prisitaikantis išdėstymas.
+3. **Verslo modelio plėtra.** Įgyvendinti trys terminai, grąžinimas vėluojant pardavėjui ar kurjeriui, pardavėjo teisė į išmoką vėluojant pirkėjui ir pakartotinis skelbimas.
+4. **Matavimai.** Iš 27 operacijų kvitų palyginti penki scenarijai, diegimas, pakartotinis skelbimas ir atmesta išmoka.
+
+Toliau aprašyta dabartinė vietinė versija. Sąsajoje galima pasirinkti „Sepolia“, tačiau viešojo tinklo diegimas ir bandymas šiame darbe nepateikiami.
+
 ## Papildomos užduotys
 
 - **„MetaMask“ prijungimas ir atjungimas.** DApp rodo prisijungimo būseną ir aktyvios paskyros adresą. Mygtukas **Atsijungti nuo „MetaMask“** atšaukia svetainės leidimą pasiekti piniginės paskyras.
@@ -27,19 +38,21 @@ Istorinės versijos pagal „Git“ įrašus – [v0.1](https://github.com/TubeR
 
 - **Automatinis sutarties įkėlimas.** Diegimo komanda paruošia DApp nustatymus. Perjungus paskyrą atnaujinamas vaidmuo ir galimi veiksmai. Pardavėjui automatiškai pasiūlomas vietinio kurjerio adresas.
 - **Sąsaja skirtingiems ekranams.** Kompiuteryje užsakymo eiga rodoma horizontaliai, telefone – vertikaliai. Aktyvus dalyvis pažymimas žodžiu „Jūs“, o jo veiksmas rodomas virš adresų sąrašo.
+- **Modelio išplėtimas.** Užsakymą galima pakartoti toje pačioje sutartyje. [Terminai ir pakartotinis pardavimas](#terminai-ir-pakartotinis-pardavimas) aprašo, kas gali atsiimti įmoką kiekvienu atveju.
+- **Transakcijų analizė.** [Matavimų ataskaitoje](docs/gas-analysis.md) pateikti kvitų duomenys, mokesčio skaičiavimo pavyzdys ir sutarties pakartotinio naudojimo nauda.
 
 ## Problema
 
-Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiuntęs prekę pardavėjas rizikuoja negauti mokėjimo. Sutartis laiko pirkėjo įmoką iki gavimo patvirtinimo. Kol pardavėjas nepatvirtino užsakymo, pirkėjas gali jį atšaukti ir atsiimti įmoką.
+Iš anksto sumokėjęs pirkėjas rizikuoja negauti prekės. Iš anksto išsiuntęs prekę pardavėjas rizikuoja negauti mokėjimo. Sutartis laiko pirkėjo įmoką iki jos priskyrimo pardavėjui arba grąžinimo pirkėjui. Kol pardavėjas nepatvirtino užsakymo, pirkėjas gali jį atšaukti ir atsiimti įmoką.
 
 ## Dalyviai ir teisės
 
 | Dalyvis | Teisės |
 | --- | --- |
-| Pardavėjas | Diegdamas skelbia prekę ir kainą. Patvirtina užsakymą, paskiria kurjerį ir atsiima atlaisvintą įmoką. |
+| Pardavėjas | Nustato prekę ir kainą, patvirtina užsakymą, paskiria kurjerį. Pirkėjui laiku nepatvirtinus gavimo, gali inicijuoti išmoką. Atsiima uždarbį ir po atsiskaitymo gali vėl paskelbti prekę. |
 | Pirkėjas | Užsako prekę sumokėdamas tikslią kainą. Iki pardavėjo patvirtinimo gali atšaukti užsakymą ir atsiimti įmoką. Po pristatymo patvirtina gavimą. |
 | Kurjeris | Pardavėjo paskirtas adresas pažymi prekę pristatyta. Jis turi skirtis nuo pardavėjo ir pirkėjo adresų. |
-| Kiti adresai | Gali skaityti viešus duomenis. Kol prekė laisva, pirmas tinkamai sumokėjęs adresas, išskyrus pardavėją, tampa pirkėju. |
+| Kiti adresai | Gali skaityti viešus duomenis ir iškviesti `expire()` praleidus patvirtinimo arba pristatymo terminą. Grąžinimas visada priklauso pirkėjui. Kol prekė laisva, pirmas tinkamai sumokėjęs adresas, išskyrus pardavėją, tampa pirkėju. |
 
 ## Užsakymo būsenos
 
@@ -80,7 +93,7 @@ Kaina ir įmoka apskaitomos sveikaisiais wei. Sutartis tikrina būseną, veiksm�
 
 ### Vieši duomenys ir įvykiai
 
-Viešai prieinami prekės pavadinimas, kaina, dalyvių adresai, būsena, užlaikyta įmoka ir gavėjams priskirtos sumos. Sutartis registruoja `Listed`, `Ordered`, `Confirmed`, `Delivered`, `Completed`, `Cancelled` ir `Withdrawn` įvykius.
+Viešai prieinami prekės pavadinimas, kaina, dalyvių adresai, būsena, aktyvus terminas (`deadline`, sekundės nuo „Unix“ epochos, 0 kai termino nėra), užlaikyta įmoka ir gavėjams priskirtos sumos. Sutartis registruoja `Listed`, `Ordered`, `Confirmed`, `Delivered`, `Completed`, `Cancelled` ir `Withdrawn` įvykius.
 
 ## Terminai ir pakartotinis pardavimas
 
@@ -99,7 +112,7 @@ Atskirame terminale paleiskite **anvil --port 18557**. Naujame „PowerShell“ 
     $env:DELIVERY_RPC_URL = "http://127.0.0.1:18557"
     node src/delivery.mjs test
 
-Tikrinama, kad likus sekundei grąžinimas negalimas, suėjus terminui atmetamas pavėluotas veiksmas, įmoka grąžinama tik kartą ir prekę galima paskelbti iš naujo.
+Tikrinama sekundė prieš terminą ir pati termino riba. Kai `block.timestamp >= deadline`, pavėluotas veiksmas atmetamas. Pirmais dviem atvejais tikrinamas pirkėjo grąžinimas, trečiu – pardavėjo išmoka, apsauga nuo dvigubo atsiėmimo ir pakartotinis skelbimas. Baigę uždarykite testų terminalą, kad kitos komandos vėl naudotų įprastą prievadą 8545.
 
 ## Modelio ribos
 
@@ -107,7 +120,38 @@ Vienu metu galimas vienas užsakymas. Sutartis negali patikrinti fizinio pristat
 
 ## Sekų diagrama
 
-![Pirkimas, pristatymas, atšaukimas ir išmokėjimas](docs/sequence.svg)
+Laikui pasibaigus būsena savaime nepasikeičia. Rodyklės žymi operacijas, kurias dalyviai siunčia per „MetaMask“. Grąžinimo pavyzdžiuose operaciją inicijuoja pirkėjas, nors `expire()` gali iškviesti bet kas.
+
+~~~mermaid
+sequenceDiagram
+    participant P as Pirkėjas
+    participant S as Sutartis
+    participant V as Pardavėjas
+    participant K as Kurjeris
+    V->>S: constructor – prekė ir kaina
+    P->>S: order() – 1 ETH
+    alt Pirkėjas atšaukia arba pardavėjas vėluoja
+        P->>S: cancel() iki patvirtinimo arba expire() po 60 s
+        P->>S: withdraw() – grąžinimas
+    else Pardavėjas patvirtina per 60 s
+        V->>S: confirm(kurjeris)
+        alt Kurjeris vėluoja
+            P->>S: expire() po 120 s
+            P->>S: withdraw() – grąžinimas
+        else Kurjeris pristato per 120 s
+            K->>S: markDelivered()
+            alt Pirkėjas patvirtina per 60 s
+                P->>S: accept()
+            else Gavimo terminas baigėsi
+                V->>S: claimPayment()
+            end
+            V->>S: withdraw() – išmoka
+        end
+    end
+    V->>S: relist() – galima pirkti iš naujo
+~~~
+
+[Ankstesnio bazinio modelio diagrama](docs/sequence.svg)
 
 ## Paleidimas
 
@@ -145,7 +189,7 @@ Pasirinkite **Vietinis Anvil** ir patvirtinkite tinklo perjungimą, jei pinigin�
 
 Komanda `deploy` įrašo adresą, grandinės ID, ABI (sutarties funkcijų aprašą), funkcijų selektorius ir viešą kurjerio adresą į `web/contract.json`. Puslapis perskaito šį failą ir pagal ABI susieja funkcijų pavadinimus su „Forge“ sugeneruotais selektoriais. Užsakymo duomenys skaitomi iš grandinės. Komanda `test` naudoja atskirus sutarties egzempliorius ir išsaugo demonstracijos nustatymus.
 
-**Demonstracija.** Prijunkite tris „Anvil“ paskyras prie tos pačios svetainės. Pirkėjas (#1) paspaudžia **Pirkti**. Pirmą užklausą atmeskite piniginėje ir parodykite, kad būsena tebėra **Paskelbta**. Pakartokite pirkimą ir patvirtinkite. Pardavėjas (#0) patikrina pasiūlytą kurjerį (#2) ir patvirtina užsakymą. Kurjeris pažymi pristatymą, pirkėjas patvirtina gavimą, pardavėjas atsiima 1 testinį ETH. Po kiekvieno žingsnio sulaukite patvirtinimo ir perjunkite paskyrą „MetaMask“. Jei reikia, suteikite jai prieigą per **Connect**.
+**Demonstracija.** Prijunkite tris „Anvil“ paskyras prie tos pačios svetainės. Pirkėjas (#1) paspaudžia **Pirkti**. Pirmą užklausą atmeskite piniginėje ir parodykite, kad būsena tebėra **Paskelbta**. Pakartokite pirkimą ir patvirtinkite. Pardavėjas (#0) patikrina pasiūlytą kurjerį (#2) ir patvirtina užsakymą. Kurjeris pažymi pristatymą, pirkėjas patvirtina gavimą, pardavėjas atsiima 1 testinį ETH. Po kiekvieno žingsnio sulaukite patvirtinimo ir perjunkite paskyrą „MetaMask“. Jei reikia, suteikite jai prieigą per **Connect**. Pardavėjui atsiėmus lėšas, paspauskite **Paskelbti iš naujo** ir parodykite, kad tas pats sutarties adresas vėl rodo būseną **Paskelbta**.
 
 **Atskira nauja sutartis.** Palikite „Anvil“ ir serverį veikti. Kitame terminale paleiskite `node src/delivery.mjs deploy` ir atnaujinkite pagrindinį DApp puslapį. Per **Sutarties nustatymus** galima atverti kitą sutartį ir grįžti prie naujausios. Rankiniu būdu pasirinkta sutartis įsimenama puslapio nuorodoje.
 
@@ -169,6 +213,9 @@ Puslapis iš sutarties skaito prekės pavadinimą, kainą, užsakymo būseną, d
 | Pirkėjas patvirtina gavimą | `accept()` |
 | Pirkėjas atšaukia dar nepatvirtintą užsakymą | `cancel()` |
 | Pardavėjas atsiima išmoką arba pirkėjas atsiima grąžintą įmoką | `withdraw()` |
+| Bet kuris dalyvis paspaudžia **Priskirti grąžinimą pirkėjui** | `expire()` |
+| Pardavėjas paspaudžia **Priskirti išmoką pardavėjui** | `claimPayment()` |
+| Pardavėjas paspaudžia **Paskelbti iš naujo** | `relist()` |
 
 Atšaukimo scenarijui pradėkite naują užsakymą. Po pirkimo, prieš pardavėjo patvirtinimą, pirkėjas pasirenka **Atšaukti užsakymą** ir **Atsiimti lėšas**.
 
@@ -180,7 +227,7 @@ Atšaukimo scenarijui pradėkite naują užsakymą. Po pirkimo, prieš pardavėj
 
 ### Mokėjimo eiga ir ekrano nuotraukos
 
-Ekrano nuotraukose rodoma dabartinė DApp su vietinio „Anvil“ bandymo duomenimis. Naršyklėje atkurti sutarties atsakymai ir imituotas piniginės ryšys.
+Nuotraukose parodytas pagrindinis pirkimo scenarijus ankstesnėje sąsajoje. Naršyklėje atkurti sutarties atsakymai ir imituotas piniginės ryšys. Naujesnėje versijoje papildomai rodomas laikmatis, veiksmai pasibaigus terminui ir pakartotinio skelbimo mygtukas.
 
 | Veiksmas | Ką parodo DApp | Kas vyksta su įmoka |
 | --- | --- | --- |
@@ -190,14 +237,11 @@ Ekrano nuotraukose rodoma dabartinė DApp su vietinio „Anvil“ bandymo duomen
 | Kurjeris paspaudžia **Pažymėti pristatyta** | **Pristatyta**, pirkėjas gali patvirtinti gavimą | Sutartyje toliau laikomas 1 ETH. |
 | Pirkėjas paspaudžia **Patvirtinti gavimą** | **Užbaigta** | Laikoma įmoka tampa 0 ETH, pardavėjui priskiriamas atsiimamas 1 ETH. |
 | Pardavėjas paspaudžia **Atsiimti lėšas** | Rodoma **Operacija patvirtinta** | Pardavėjui pervedamas 1 ETH, jo atsiimama suma tampa 0 ETH. |
+| Pardavėjas paspaudžia **Paskelbti iš naujo** | **Paskelbta**, išvalyti pirkėjas ir kurjeris | Įmoka 0 ETH, kaina išlieka 1 ETH. |
 
 **Prieš mokėjimą.** Įkelta prekė ir rodoma pirkėjui skirta parinktis **Pirkti**.
 
 ![Paskelbta prekė, 1 ETH kaina ir pirkimo mygtukas](docs/screenshots/paskelbta.png)
-
-**Po pristatymo.** Įmoka tebelaikoma sutartyje, kol pirkėjas patvirtins gavimą.
-
-![Pristatytas užsakymas ir gavimo patvirtinimo mygtukas](docs/screenshots/pristatyta.png)
 
 **Pardavėjas ir kurjeris.** Pirmoje nuotraukoje matomas užpildytas kurjerio laukas. Antroje – kurjerio veiksmas siaurame ekrane.
 
@@ -205,28 +249,40 @@ Ekrano nuotraukose rodoma dabartinė DApp su vietinio „Anvil“ bandymo duomen
 
 <img src="docs/screenshots/mobile.png" width="300" alt="Kurjerio veiksmas 390 pikselių pločio ekrane">
 
+**Po pristatymo.** Pirkėjas turi 60 sekundžių patvirtinti gavimą. Terminui pasibaigus išmoką gali inicijuoti pardavėjas.
+
+![Pristatytas užsakymas ir gavimo patvirtinimo mygtukas](docs/screenshots/pristatyta.png)
+
 **Išmokėjimas.** Pirkėjui patvirtinus gavimą, pardavėjas gali atsiimti 1 ETH. Po pervedimo atsiimama suma lygi nuliui.
 
 ![Pardavėjo atsiimama suma](docs/screenshots/ismoka.png)
 ![Užbaigtas užsakymas po išmokėjimo](docs/screenshots/baigta.png)
 
-### Operacijų sąnaudos
+## DApp transakcijų ir „gas“ sąnaudų analizė
 
-Iš naujo paleistame „Anvil“ tinkle, įdiegus sutartį ir atlikus demonstracijos veiksmus, iš operacijų kvitų gauti šie rezultatai. Mokestis wei vienetais yra `gasUsed × effectiveGasPrice`. Jis priklauso nuo bloko ir dujų kainos.
+Komanda `node src/delivery.mjs gas` atskirame laikiname „Anvil“ tinkle išmatuoja penkis užsakymo scenarijus, sutarties diegimą ir atmestą išmoką. Ji atnaujina CSV failą ir diagramą.
 
-| Veiksmas | Panaudota dujų (gas) | Mokestis (wei) |
-| --- | ---: | ---: |
-| Pirkimas | 91 848 | 173 097 577 443 432 |
-| Kurjerio paskyrimas | 31 073 | 55 145 565 414 723 |
-| Pristatymas | 27 601 | 46 316 462 511 900 |
-| Gavimo patvirtinimas | 52 824 | 84 173 399 853 000 |
-| Išmokėjimas | 30 370 | 46 148 627 539 070 |
+Įprastas pirkimas iki pardavėjo išmokos sunaudojo **266 757** dujų vienetus. Pakartotinis prekės skelbimas kainavo dar **34 512**, o naujos sutarties diegimas – **1 633 259**.
 
-Pirkimas sunaudojo daugiausia dujų, nes sutartis įrašo pirkėjo adresą, įmoką ir naują būseną. Pakartoję veiksmą, kvitą peržiūrėkite su `cast receipt <operacijos_ID> --rpc-url http://127.0.0.1:8545`.
+| Scenarijus | Iki lėšų atsiėmimo imtinai | Pakartotinis skelbimas | Visas ciklas („gas“) |
+| --- | ---: | ---: | ---: |
+| Pirkėjas patvirtina | 266 757 | 34 512 | 301 269 |
+| Pirkėjas atšaukia | 197 933 | 34 714 | 232 647 |
+| Pardavėjas vėluoja | 197 811 | 34 714 | 232 525 |
+| Kurjeris vėluoja | 234 378 | 34 714 | 269 092 |
+| Pirkėjas nepatvirtina | 264 690 | 34 512 | 299 202 |
+
+Iš 27 operacijų 25 sudaro šiuos penkis ciklus. Diegimas ir atmesta stebėtojo išmoka (23 551 dujų vienetas) matuoti atskirai. Po pardavimo paruošti prekę kitam pirkimui su `relist()` prireikė **97,9 % mažiau dujų** nei diegiant naują sutartį. Šis sutaupymas taikomas tik pasiruošimui kitam pardavimui.
+
+Terminale `purchase` apima veiksmus nuo pirkimo iki išmokos ar grąžinimo, `relist` – pakartotinį skelbimą, `total` – jų sumą. `fee` yra visų ciklo operacijų mokesčių suma wei be prekės kainos. Kiekvieno kvito mokestis skaičiuojamas `gasUsed × effectiveGasPrice`. Raidė `n` žymi „JavaScript“ tipą `BigInt`. Lyginant efektyvumą naudojamas dujų kiekis, nes kaina už vienetą tarp blokų kinta.
+
+![Penkių užsakymo ciklų sąnaudos](docs/gas-chart.svg)
+
+[Matavimai ir išvados](docs/gas-analysis.md) · [Operacijų duomenys](docs/gas.csv) · [JavaScript kodas](tests/gas.mjs)
 
 ## Testai
 
-`node src/delivery.mjs test` paleidžia visą „JavaScript“ testų rinkinį veikiančiame „Anvil“ tinkle. Tikrinami pirkimas, pristatymas, atšaukimas, grąžinimas, dalyvių teisės, išmokos įvykių tvarka ir išmokos pakartojimas po gavėjo atmetimo. Pagalbinė sutartis `tests/WithdrawalRecipient.sol` imituoja išmoką laikinai atmetantį gavėją.
+`node src/delivery.mjs test` įprastame 8545 prievade tikrina pagrindinius scenarijus ir išmokas. [Visam rinkiniui su terminų testais](#terminų-testai-atskirame-tinkle) naudokite atskirą tinklą adresu `http://127.0.0.1:18557`. Testai diegia savo sutartis ir nekeičia `web/contract.json`.
 
 | Grupė | Ką tikrina |
 | --- | --- |
@@ -234,10 +290,27 @@ Pirkimas sunaudojo daugiausia dujų, nes sutartis įrašo pirkėjo adresą, įmo
 | Atšaukimas ir grąžinimas | Pirkėjas atšaukia nepatvirtintą užsakymą ir atsiima visą įmoką. |
 | Dalyvių teisės | Pardavėjas negali pirkti savo prekės ar atšaukti pirkėjo užsakymo. Svetimas adresas negali pažymėti pristatymo, patvirtinti gavimo ar atsiimti lėšų. |
 | Įvestis ir veiksmų tvarka | Atmetama netiksli įmoka, bandymas paskirti pirkėją kurjeriu, per ankstyvas gavimo patvirtinimas, atšaukimas po patvirtinimo ir pakartotinė išmoka. |
+| Terminai | Atmetamas per ankstyvas išmokos ar grąžinimo prašymas ir pavėluotas patvirtinimas. |
+| Pakartotinis skelbimas | Tik pardavėjas po išmokos gali atkurti pradinę būseną. Ankstesnis pirkėjas negali atšaukti kito pirkėjo užsakymo. |
+| Išmokų patikimumas | Gavėjui atmetus pervedimą kreditas išlieka. Pakartotinė sėkminga išmoka negalima. |
 
-**Rankinė patikra su „MetaMask“.** Naršyklėje prijungėme piniginę, perjungėme ją iš tinklo ID `1` į vietinį tinklą `1337` ir įkėlėme sutartį. Puslapyje buvo rodoma prekė „Backpack“, kaina 1 ETH ir būsena **Paskelbta**. Importavome „Anvil“ pirkėjo paskyrą #1. Pirkimo bandymą piniginė atmetė, kol importuotai paskyrai nesuteikėme prieigos prie puslapio per **Connect**. Prijungus paskyrą, pirkimo operacija pavyko.
+**Dabartinės versijos rezultatai.** Atskirame „Anvil“ tinkle praėjo pirkimo, grąžinimo, teisių, pakartotinio skelbimo, visų trijų terminų ir išmokų regresijos testai. Atskirai patikrintos 27 operacijų sąnaudos. Šie testai tiesiogiai kreipiasi į sutartį. Visų trijų terminų rankinė patikra su „MetaMask“ dar nedokumentuota.
 
-**Automatinė patikra.** Išplėsti v0.2 integraciniai testai praėjo tikrame „Anvil“ tinkle per IPC. DApp integracijos patikra su imituota pinigine apėmė pristatymą, išmoką, atšaukimą ir grąžinimą, taip pat paskyros ir tinklo pakeitimą bei operacijos atmetimą.
+**Ankstesnė rankinė patikra su „MetaMask“.** Naršyklėje prijungėme piniginę, perjungėme ją iš tinklo ID `1` į vietinį tinklą `1337` ir įkėlėme sutartį. Puslapyje buvo rodoma prekė „Backpack“, kaina 1 ETH ir būsena **Paskelbta**. Importavome „Anvil“ pirkėjo paskyrą #1. Pirkimo bandymą piniginė atmetė, kol importuotai paskyrai nesuteikėme prieigos prie puslapio per **Connect**. Prijungus paskyrą, pirkimo operacija pavyko.
+
+**Istorinė automatinė patikra.** Išplėsti v0.2 integraciniai testai praėjo tikrame „Anvil“ tinkle per IPC. DApp integracijos patikra su imituota pinigine apėmė pristatymą, išmoką, atšaukimą ir grąžinimą, taip pat paskyros ir tinklo pakeitimą bei operacijos atmetimą.
+
+## Projekto failai
+
+| Failas | Paskirtis |
+| --- | --- |
+| [Delivery.sol](contracts/Delivery.sol) | Dalyvių teisės, būsenos, terminai ir lėšų apskaita |
+| [delivery.mjs](src/delivery.mjs) | Komandos `network`, `save`, `deploy`, `serve`, `test` ir `gas`, ryšys su „Anvil“ |
+| [web.mjs](src/web.mjs) | Vietinis HTTP serveris |
+| [index.html](web/index.html), [style.css](web/style.css), [app.js](web/app.js) | Sąsaja, „MetaMask“, laikmatis ir operacijų būsenos |
+| [delivery.mjs testai](tests/delivery.mjs) | Pirkimo, atšaukimo, terminų ir pakartotinio pardavimo scenarijai |
+| [withdrawal.mjs](tests/withdrawal.mjs), [WithdrawalRecipient.sol](tests/WithdrawalRecipient.sol) | Išmokos gavėjo elgsena ir įvykių tvarka |
+| [gas.mjs](tests/gas.mjs) | Kvitų analizė, CSV ir SVG generavimas |
 
 ## Įrankiai
 
@@ -282,6 +355,8 @@ node src/delivery.mjs test
 Rengiant v0.2 „Codex“ padėjo įgyvendinti DApp, išplėsti integracinius testus ir atnaujinti paleidimo instrukcijas. Operacijų patvirtinimas naršyklėje pagrįstas [„MetaMask“ JSON-RPC dokumentacija](https://docs.metamask.com/metamask-connect/evm/reference/json-rpc-api/eth_sendTransaction/).
 
 Kuriant v0.1 naudotas codex. Padėjo suprasti, kaip atlikti užduotį, parengti pradinį kodą, atlikti testus bei dokumentaciją.
+
+Po v0.3 „Codex“ padėjo perkelti įrankius į „JavaScript“, įgyvendinti terminus, išmokas, pakartotinį skelbimą, automatinį sutarties įkėlimą, tinklo būsenos saugojimą ir parengti dujų sąnaudų analizę.
 
 ## Šaltiniai ir indėlis
 
